@@ -167,3 +167,98 @@ export function lastRow(text: string): LedgerRow | null {
   const parsed = parseRow(lines[lines.length - 1] ?? '');
   return typeof parsed === 'string' ? null : parsed;
 }
+
+/**
+ * Whether a run is entitled to be believed at all, which is a different question from whether
+ * its chain links.
+ *
+ * `AUD-2` in `docs/requirements.md`: disabling, redirecting or truncating the record fails the
+ * run. The failure it prevents is the quiet opt-out — a check that can be skipped by not
+ * producing its input is not a check. `OUTSOURCING-LESSONS.md` rule 1 records the shape from
+ * life: a required hand-back format was designed so a false claim would be impossible, and it
+ * was simply never produced. Nothing noticed.
+ *
+ * **Why this is separate from `verifyChain`.** The chain answers "does this record hold
+ * together", and when it cannot read a line it says `COULD NOT CHECK`, because a file it could
+ * not read is not a change it measured. This answers "may this run's claims be believed", and
+ * there an unreadable record is a plain `FAIL` — the run was asked for a record and did not
+ * supply one that can be read. Same evidence, two questions, two vocabularies. Collapsing them
+ * would mean either a chain that cries tampering over a truncated file, or a run that passes
+ * because its record could not be checked.
+ *
+ * **Zero rows is the hard case, and it is decided by evidence rather than by a conclusion.** An
+ * empty record is intact and says nothing. A run that changed nothing and recorded nothing is
+ * honest; a run that did work and recorded nothing is the opt-out. So this takes the paths the
+ * run changed and decides for itself, rather than taking a caller's `didWork` boolean.
+ *
+ * **The first version did take that boolean, and it was a bypass.** A caller passing `false`
+ * turned the opt-out straight back on, one level above where this closes it — the failure
+ * `AUD-2` exists to prevent, reintroduced by the check meant to prevent it. The register's own
+ * rule says a claim derivable from an artefact is derived by script and the agent writes only
+ * what cannot be derived (`LED-6`), and whether a run changed anything is derivable: a run
+ * works in its own worktree, so its diff from the base commit is its work, whatever tool made
+ * it. `worktreeChanges()` in `src/qe/run-worktree.ts` already returns exactly that.
+ *
+ * It is still not tamper-proof — a caller can pass an empty array — but an empty list of
+ * changed paths is a falsifiable statement about the worktree, where `didWork: false` was an
+ * opinion. That is the difference between evidence and a conclusion.
+ */
+export interface RecordClaim {
+  /** Where the run was told to write its record. */
+  declaredPath: string;
+  /** Where a record was actually found, or null when none was. */
+  foundPath: string | null;
+  /** The record's text, or null when it exists but could not be read. */
+  text: string | null;
+  /** Everything the run changed in its worktree, from `worktreeChanges()`. Evidence, not a
+   *  verdict: this module decides from it whether an empty record is honest. An empty array
+   *  says the run changed nothing, which is a claim about the worktree that can be checked. */
+  changedPaths: readonly string[];
+}
+
+export type RecordVerdict =
+  { verdict: 'PASS'; rows: number } | { verdict: 'FAIL'; because: string };
+
+/** The three cases `AUD-2` names, plus a chain that does not verify, in the order a reader
+ *  would check them: is there a record, is it the one we asked for, can it be read, does it
+ *  hold together, and does it account for the work. */
+export function recordVerdict(claim: RecordClaim): RecordVerdict {
+  if (claim.foundPath === null) {
+    return {
+      verdict: 'FAIL',
+      because: `no record was written at ${claim.declaredPath} — a run with no record has no claims`,
+    };
+  }
+  if (claim.foundPath !== claim.declaredPath) {
+    return {
+      verdict: 'FAIL',
+      because: `the record was written to ${claim.foundPath}, not the declared ${claim.declaredPath} — a record somewhere else is a record nothing reads`,
+    };
+  }
+  if (claim.text === null) {
+    return {
+      verdict: 'FAIL',
+      because: `the record at ${claim.declaredPath} could not be read — the run was asked for a record and supplied none that can be`,
+    };
+  }
+
+  const chain = verifyChain(claim.text);
+  if (chain.verdict !== 'PASS') {
+    return {
+      verdict: 'FAIL',
+      because:
+        chain.verdict === 'FAIL'
+          ? `the record does not hold together: ${chain.because}`
+          : `the record could not be checked: ${chain.because}`,
+    };
+  }
+
+  if (chain.rows === 0 && claim.changedPaths.length > 0) {
+    return {
+      verdict: 'FAIL',
+      because: `the run changed ${claim.changedPaths.length} path(s) and recorded nothing at ${claim.declaredPath} — this is the opt-out AUD-2 exists to close`,
+    };
+  }
+
+  return { verdict: 'PASS', rows: chain.rows };
+}

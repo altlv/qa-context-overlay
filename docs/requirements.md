@@ -165,6 +165,11 @@ from the ledger prints `n` adjacent to every figure.
 
 **LED-5 — A run that produced work also produced `deviation` rows, or explicitly declared none.**
 A deviation names what the charter said, what the run did instead, and why.
+**Produced work means its worktree differs from its base commit**, as `worktreeChanges()` in
+`src/qe/run-worktree.ts` reports: a run works in a worktree of its own, so the whole of that diff
+is the run's, by construction and whatever tool made it. Written down because this phrase was
+load-bearing for two requirements and defined by neither, which is how a term that reads as
+obvious turns out not to be.
 _Prevents:_ silent latitude. This is the hand-over obligation from the discipline frame — what
 freedoms the agent took and why — and it is the row most likely to be skipped, because skipping it
 is always locally convenient.
@@ -638,8 +643,14 @@ tampering and names the row.
 _Prevents:_ the quiet opt-out. A check that can be skipped by not producing its input is not a
 check — the same shape as `OUTSOURCING-LESSONS.md` rule 1, where a required hand-back format was
 simply not produced and nothing noticed.
+Whether the run produced work is decided from the paths it changed — the definition under
+`LED-5` — and never from a caller's conclusion. The first implementation took a `didWork`
+boolean, which was a bypass: a caller passing `false` reopened the opt-out one level above where
+this closes it. `LED-6` already says a claim derivable from an artefact is derived by script, and
+this one is derivable.
 _Verified by:_ runs with the ledger path removed, redirected and made read-only, asserting a
-failed run in each case rather than a run that completed without a record.
+failed run in each case rather than a run that completed without a record; a test that the same
+empty record is judged differently according to what the run changed.
 
 **AUD-3 — The ledger records the tool calls that produced each artefact it references.**
 Not the full transcript: the call, its target and its verdict.

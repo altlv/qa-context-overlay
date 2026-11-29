@@ -1235,6 +1235,44 @@ const MUTATIONS: Mutation[] = [
     breaks:
       'A batch being presented must be asked whether the honesty-check skill has run against it',
   },
+  {
+    // AUD-2. Each of the five below opens the quiet opt-out a different way: a check that can
+    // be skipped by not producing its input is not a check, and OUTSOURCING-LESSONS rule 1
+    // records a required hand-back format that was simply never produced while nothing noticed.
+    file: 'src/qe/ledger.ts',
+    find: 'if (claim.foundPath === null) {',
+    replace: 'if (false) {',
+    breaks: 'A run that wrote no record at all must fail',
+  },
+  {
+    file: 'src/qe/ledger.ts',
+    find: 'if (claim.foundPath !== claim.declaredPath) {',
+    replace: 'if (false) {',
+    breaks: 'A record written somewhere other than the declared path must fail the run',
+  },
+  {
+    file: 'src/qe/ledger.ts',
+    find: 'if (claim.text === null) {',
+    replace: 'if (false) {',
+    breaks: 'A record that exists but cannot be read must fail the run, not excuse it',
+  },
+  {
+    // The case the chain cannot catch: an empty chain verifies perfectly and says nothing.
+    file: 'src/qe/ledger.ts',
+    find: 'if (chain.rows === 0 && claim.changedPaths.length > 0) {',
+    replace: 'if (false) {',
+    breaks: 'A run that changed paths and recorded nothing must fail',
+  },
+  {
+    // Inverting the test makes an empty record acceptable exactly when it is not. The first
+    // version of this rule took a caller's didWork boolean, which was a bypass: passing false
+    // reopened the opt-out one level above where AUD-2 closes it. It now reads the changed
+    // paths, so the caller supplies evidence rather than a conclusion.
+    file: 'src/qe/ledger.ts',
+    find: 'if (chain.rows === 0 && claim.changedPaths.length > 0) {',
+    replace: 'if (chain.rows === 0 && claim.changedPaths.length === 0) {',
+    breaks: 'Whether an empty record is acceptable must be decided by what the run changed',
+  },
 ];
 
 /**

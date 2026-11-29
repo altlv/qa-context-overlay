@@ -6,8 +6,10 @@ import {
   nextRow,
   rowHash,
   serialise,
+  recordVerdict,
   verifyChain,
   type LedgerRow,
+  type RecordClaim,
 } from '../../src/qe/ledger.js';
 
 /**
@@ -210,5 +212,123 @@ test.describe('the hash is stable, so the check does not cry wolf', () => {
       rowHash(1, GENESIS, RUN[0]),
       'a row that hashes the same wherever it sits could be moved without detection',
     ).not.toBe(rowHash(2, GENESIS, RUN[0]));
+  });
+});
+
+/**
+ * `AUD-2`'s verification line asks for runs with the record removed, redirected and made
+ * read-only, each asserting a failed run rather than a run that completed without a record.
+ * The fourth case is the one the register does not spell out and the chain cannot catch:
+ * a record truncated to nothing, which verifies perfectly and says nothing.
+ */
+const GOOD = (() => {
+  let last: LedgerRow | null = null;
+  const lines: string[] = [];
+  for (const payload of RUN) {
+    last = nextRow(last, payload);
+    lines.push(serialise(last));
+  }
+  return lines.join('\n') + '\n';
+})();
+
+const sound: RecordClaim = {
+  declaredPath: 'sessions/eprimer/unit-coder-2026-11-29/ledger.jsonl',
+  foundPath: 'sessions/eprimer/unit-coder-2026-11-29/ledger.jsonl',
+  text: GOOD,
+  changedPaths: ['src/qe/gate.ts', 'tests/unit/gate.test.ts'],
+};
+
+test.describe('AUD-2 — a run that cannot show its record does not pass', () => {
+  test('should pass a run whose record is where it said and holds together', () => {
+    expect(recordVerdict(sound), 'the sound case must pass, or the gate is just a refusal').toEqual(
+      {
+        verdict: 'PASS',
+        rows: 3,
+      },
+    );
+  });
+
+  test('should fail a run whose record was removed', () => {
+    const v = recordVerdict({ ...sound, foundPath: null, text: null });
+    expect(v.verdict, 'a run with no record has no claims').toBe('FAIL');
+    // Asserting FAIL and the declared path was not enough: with the absence check disabled,
+    // a null path still fails the *redirect* comparison, and that message names the declared
+    // path too. The mutation survived until this asserted the reason that only absence gives.
+    expect(
+      v.verdict === 'FAIL' ? v.because : '',
+      'a missing record and a redirected one are different faults and must read differently, or the absence check is untested',
+    ).toContain('no record was written');
+    expect(
+      v.verdict === 'FAIL' ? v.because : '',
+      'and it must still name where the record was due',
+    ).toContain(sound.declaredPath);
+  });
+
+  test('should fail a run whose record went somewhere other than the declared path', () => {
+    const v = recordVerdict({ ...sound, foundPath: '/tmp/somewhere-else.jsonl' });
+    expect(v.verdict, 'a record nothing reads is the same as no record').toBe('FAIL');
+    expect(
+      v.verdict === 'FAIL' ? v.because : '',
+      'naming both paths is what makes a redirect diagnosable rather than mysterious',
+    ).toContain('/tmp/somewhere-else.jsonl');
+  });
+
+  test('should fail a run whose record exists but cannot be read', () => {
+    const v = recordVerdict({ ...sound, text: null });
+    expect(
+      v.verdict,
+      'read-only or unreadable is the third case AUD-2 names, and it fails rather than excusing the run',
+    ).toBe('FAIL');
+    expect(v.verdict === 'FAIL' ? v.because : '').toContain('could not be read');
+  });
+
+  test('should fail a run that changed paths and recorded nothing', () => {
+    const v = recordVerdict({ ...sound, text: '' });
+    expect(
+      v.verdict,
+      'an empty chain verifies perfectly, so truncation is invisible to the chain check and must be caught here',
+    ).toBe('FAIL');
+    expect(v.verdict === 'FAIL' ? v.because : '', 'and the reason must say what it is').toContain(
+      'recorded nothing',
+    );
+  });
+
+  test('should pass a run that changed nothing and recorded nothing', () => {
+    const v = recordVerdict({ ...sound, text: '', changedPaths: [] });
+    expect(
+      v,
+      'a run that changed nothing and recorded nothing is honest; failing it would teach everyone to ignore this gate',
+    ).toEqual({ verdict: 'PASS', rows: 0 });
+  });
+
+  test('should decide the empty case from the changed paths, not from a caller’s conclusion', () => {
+    const empty = { ...sound, text: '' };
+    expect(
+      recordVerdict({ ...empty, changedPaths: ['src/qe/gate.ts'] }).verdict,
+      'the same record must give different verdicts, or the changed paths are being ignored and the opt-out is open',
+    ).not.toBe(recordVerdict({ ...empty, changedPaths: [] }).verdict);
+  });
+
+  test('should fail a run whose record was edited, carrying the chain’s own reason', () => {
+    const lines = GOOD.trim().split('\n');
+    const row = JSON.parse(lines[1] ?? '') as LedgerRow;
+    row.payload = { claim: 'passed', what: 'assert-quality', exit: 1 };
+    lines[1] = JSON.stringify(row);
+
+    const v = recordVerdict({ ...sound, text: lines.join('\n') });
+    expect(v.verdict, 'tampering fails the run as well as the chain').toBe('FAIL');
+    expect(
+      v.verdict === 'FAIL' ? v.because : '',
+      'the chain already names the row, so this must pass that through rather than restate it',
+    ).toContain('does not hold together');
+  });
+
+  test('should fail a run whose record could not be parsed, in AUD-2’s vocabulary not the chain’s', () => {
+    const v = recordVerdict({ ...sound, text: GOOD + 'not json\n' });
+    expect(
+      v.verdict,
+      'the chain says COULD NOT CHECK because it measured nothing; the run still fails, because it was asked for a readable record',
+    ).toBe('FAIL');
+    expect(v.verdict === 'FAIL' ? v.because : '').toContain('could not be checked');
   });
 });
