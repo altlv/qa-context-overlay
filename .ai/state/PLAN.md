@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `80a0701` — the commit this file was last checked against. A file cannot name
+Head is `01f8d4f` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -207,10 +207,11 @@ it, rather than reading as evidence it did not stand behind.
   2026-09-24, and it cannot be:** its baseline is the unit + integration + harness projects
   and the harness project cannot launch a browser, so it exits 2 rather than score a
   shrunken suite. The six rules added that day were verified instead as 6/6 against the
-  unit project by hand, which is the projection that can kill them. **162 declared** on
-  2026-11-29 — this line read "150 declared" while the registry held 160, so the count was
-  stale by ten before the two added that day, which is what a hand-maintained number in a
-  file nobody re-counts does. **The stated reason it cannot run is no longer the true one.**
+  unit project by hand, which is the projection that can kill them. **The registry in `src/cli/mutate.ts` is the count** — one
+  entry per enforced rule, and this line no longer carries the number. It read "150
+  declared" while the registry held 160, was corrected to "162 declared" on 2026-11-29, and
+  went stale again the same day when a dead entry was split into two. Three wrong values in
+  one file is the argument for naming the source instead of the figure. **The stated reason it cannot run is no longer the true one.**
   On 2026-11-29 all three baseline projects ran here — 1278 passed, 47.6s, the harness
   project launching a browser throughout — so the browser is no longer what blocks a sweep.
   What blocked it that day was the working tree: `tests/integration/precommit.int.test.ts`
@@ -353,6 +354,12 @@ it, rather than reading as evidence it did not stand behind.
   twice on a poison that was red for the right reason — and it was caught by a person reading the
   counts, not by anything watching. `CAL-1` in `docs/requirements.md` is the requirement; there is
   no labelled set to measure against, so this is `NOT RUN` rather than acceptable.
+- **No local model's accuracy on any harness task is measured, and neither is any frontier
+  model's.** One claim-extraction prompt has been run against `qwen3-coder:30b` and answered
+  correctly; nothing has been run against `qwen3:4b`, `gpt-oss:20b` or Haiku on the same input.
+  So the question of which model should hold a layer is open, and a price table does not answer
+  it — the session that measured the figures above also, briefly, let it. `LOC-6` states the
+  escalation policy; `CAL-3` is the denominator it waits on.
 - **How a person judges a run's output is unrecorded.** Nothing captures whether a report was
   accepted, changed or deferred, so the rate of accepting without change — the one number that
   would show review becoming ceremony — cannot be computed for any run this repository has done.
@@ -1485,7 +1492,7 @@ enough to swamp most comparisons — item 76 applies to explorers and not only t
 
 ### A standing hazard, recorded because it is now a pattern
 
-**Nine times across these sessions** — the count was four when this was written and three more
+**Ten times across these sessions** — the count was four when this was written and the rest
 followed, including two false gaps in the list above, a `sed` range that could not contain what it
 was used to prove absent, and a test fixture whose shape mismatch was hidden by `as never`. I
 measured something **adjacent** to the thing I was claiming, and
@@ -1495,6 +1502,15 @@ selector match; a light-DOM-only query instead of the shadow-piercing one the ha
 (reporting that polymer-shop was invisible to it); and the `Candidate` wrapper passed where a
 `Fingerprint` was wanted, which collapses every signature to four pipes and makes any two state
 keys equal (producing a retracted finding that polymer-shop states were told apart by URL alone).
+
+The tenth, on 2026-11-29, was reported to the user as a cost finding before it was checked: a
+grep found that nothing in `src/` ever sets `cache_control`, and that absence was presented as
+prompt caching going unclaimed — the largest cost lever in the project, supposedly unmeasured.
+The effect was never tested. `src/agents/models.ts` already records a probe billing **42,551
+one-hour cache-write tokens for $0.175568**, so the SDK requests caching on the harness's behalf
+and the whole weighted-billing model was derived from it. **Absence of a call is not absence of
+the behaviour**, and the mechanism is the adjacent thing — the effect was what the claim was
+about. This one reached the user as a recommendation to spend effort on it.
 
 **A reproduction of the wrong scenario is worth less than no reproduction, because it carries the
 authority of a measurement.** The wrapper-for-fingerprint error is the same one `PLAN.md` already
@@ -1524,6 +1540,52 @@ unchanged and now also applies to statements about what cannot be done: run the 
 that would prove it can, and if there is none, name the check performed rather than the
 conclusion. "No key in my shell" and "no credentials" are different sentences. Trap recorded in
 `HANDOFF.md`.
+
+### The flow page became a maintained artefact — 2026-11-29
+
+`docs/flow.html` had been assembled, shown, and deleted before committing, because its first
+version drew the set-up and the dream in one picture and colour-coded the nodes by status — which
+made a design with nothing in it read as a system part-built. The second version gives each its
+own shape: the set-up is a pipeline, because work enters, is judged and leaves with nothing
+feeding back; the dream is a ring, because stage 8 re-weights stage 5. The user asked for it to be
+kept and maintained as a readme for people, so it is now tracked, named in `DRIFT-1`'s artefact
+list, and covered by the obligation rule in `src/qe/housekeeping.ts` — with a test and a mutation
+verified by hand to kill exactly that test.
+
+**Aligning it found five faults in the page, two of them already-rotten counts.** It claimed
+eighteen skills against seventeen on disk and a mutation figure that the registry had already
+passed; it had the ledger before the context manifest, matching the build order's own inverted
+dependency; it omitted the two rules added that day; and it showed the judgement queue's step as
+covering the decision written back, which overstates when the loop closes — that is step 13, not
+step 8. A page is not a lower standard of document because it is a picture.
+
+### The local models on this machine, measured — 2026-11-29
+
+Asked for by the user, who wanted local models used where they are safe and capable rather than
+where they are cheap. Each figure is `n=1` unless stated, and that is written here because the
+numbers invite exactly the comparison non-negotiable 1b forbids.
+
+- **There is no GPU to offload to.** `ollama ps` reports `100% CPU` for every model on an
+  i7-1165G7 with Intel Iris Xe and 48 GB of RAM. The two large models are usable anyway because
+  both are mixture-of-experts — `qwen3-coder:30b` is 30B-A3B and `gpt-oss:20b` is about 3.6B
+  active — so a dense model of the same size would not be.
+- **Reading the prompt is the cost, not generating the answer.** A 1,835-token prompt took
+  **57s on `qwen3-coder:30b`** (32 tok/s) and **37s on `qwen3:4b`** (49 tok/s). Generation ran at
+  roughly 15 tok/s on the 30B. This is why `LOC-2` refuses an oversized prompt before sending it
+  rather than letting a wall-clock limit catch it.
+- **Schema-constrained output works.** Ollama accepts a JSON schema in `format`, and
+  `qwen3-coder:30b` at temperature 0 split a two-claim sentence into exactly two claim strings.
+  One prompt, one run — this says the mechanism exists, not that the instrument is accurate.
+- **A local model will emit its reasoning as the answer if allowed to.** `"think": false` did not
+  suppress it on `qwen3:4b`; the thinking prose arrived in the `response` field. The schema is
+  what makes the output checkable, not a nicety.
+- **Cold load dominates a first call** — 32s for the 30B, with no `OLLAMA_*` variables set, so
+  keep-alive is the 5-minute default. The seam sets `keep_alive` per request; holding that model
+  resident costs 19 GB.
+- **Ollama listens on `127.0.0.1` only**, and needs no API key, so nothing today stands between a
+  mistyped model name and a payload leaving the machine. Two entries in `ollama list`
+  — `deepseek-v4.1-flash:cloud` and `glm-5.3-flash:cloud` — are remote, distinguished from the
+  local ones by a suffix. `SEC-2`.
 
 ## Work queue
 
@@ -1571,6 +1633,7 @@ still lands.
 | 125 | **A stop that is not a spend cap.** `Budget` owns the only `AbortController` and aborts on its own limits, `src/agents/client.ts` checks the signal, and nothing outside the budget triggers it. Give a person a path that aborts a live run, and record who stopped it and what was in flight                                                                                                                                                                         | `STOP-1`. A stop that fires only on spend is a bill limit. The incidents in the ATD discipline talk are all this shape — the agent kept going and nobody could stop it quickly. It is also the only item in the precondition tier that cannot be proven without a live run, so it stays NOT RUN until it has refused one                                                                                                                                                                                                                                                                                         |
 | 126 | **Adopt the developer-basics checklist as a requirement source for subjects.** It is outside the repository today, so bringing it in is step one. Then its `Verify` column becomes an oracle a role can be given, its layer split decides what becomes a script here rather than an agent turn, and its proxy traps — the items whose verification passes while the rule is broken — become the shape of what `npm run ideas` offers for a scanned page                | The harness already files which case deserves the budget under judgement, and a catalogue with stable ids, a verify step and a citable reference per item is exactly the context an agent should be given rather than re-derive. Its AI section is also an independent second opinion on `docs/requirements.md`: the two were written from different directions and agree on untrusted input, an unrewritable record and a human stop                                                                                                                                                                            |
 | 127 | **A scripted integrity check over the specification, because the hand-typed one already found two faults.** Every requirement id defined once; every id named by a build step or the precondition tier; the precondition lists in `docs/requirements.md` and `docs/accountable-loop.md` naming the same ids; no id referenced that is not defined. Belongs beside `planFreshness` in `src/qe/housekeeping.ts` and exits non-zero from `npm run precommit`              | Run by hand on 2026-11-29 it found sixteen requirements with no build step — aspirations the register itself calls a reproach — and a count that had already rotted ("thirty-odd requirements" against 64), which is the one thing `CLAUDE.md` forbids in documentation. `obligationsFor` now asks both questions in prose on any change to either file, and the HANDOFF agreement is explicit that advice with no gate gets skipped. The first version of the hand-typed check was itself wrong — it counted definition lines as references, so it reported no orphans — which is the argument for a tested one |
+| 128 | **Each subject declares whether its own source is public, and an undeclared subject is refused for any remote model.** A field beside `external` in `apps/app-config.ts`, plus the refusal in the local-model seam. `external` is ownership and the environment key is risk; this is neither — a subject can be someone else's and still be public, or ours and not                                                                                                    | The user declared on 2026-11-29 that subject source may reach a remote endpoint, then clarified that the point was capable-and-safe rather than cheap. A blanket yes is wrong for the mixed set registered here: `juice-shop`, `demoqa` and `petstore` are public, while `coursera-rag`, `mcpa` and `bugeater` may not be. Defaulting to refuse is what stops a newly registered app widening the boundary by silence. `SEC-2`                                                                                                                                                                                   |
 
 #### On item 25 — the shortlist
 

@@ -278,10 +278,19 @@ const MUTATIONS: Mutation[] = [
     // The hand-typed version of this check found sixteen requirements with no build
     // step and a count that had already rotted. A silent regex is how it stops asking.
     file: 'src/qe/housekeeping.ts',
-    find: 'touches: /^docs\\/(requirements|accountable-loop)\\.md$/,',
-    replace: 'touches: /^never-matches$/,',
+    find: '^docs\\/(requirements|accountable-loop)\\.md$',
+    replace: '^never-matches-spec$',
     breaks:
       'A specification change must be asked whether every requirement id still has a build step',
+  },
+  {
+    // The page is a readme for people, so it is the artefact most likely to be believed
+    // after it stops being true. It already claimed eighteen skills against seventeen.
+    file: 'src/qe/housekeeping.ts',
+    find: '^docs\\/flow\\.html$',
+    replace: '^never-matches-flow$',
+    breaks:
+      'A change to the flow page must be asked whether it still matches the build order it illustrates',
   },
   {
     // Nothing scans for an assumption nothing has contradicted yet, so the only

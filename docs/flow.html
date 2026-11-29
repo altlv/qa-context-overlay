@@ -1,0 +1,1108 @@
+<title>Set-up and Dream</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+/>
+<style>
+  /* Layout: two views that never share a picture. The set-up is a pipeline — work enters,
+     is judged, leaves. The dream is a ring — it closes, because calibration feeds routing.
+     Different shapes on purpose: they are different things, not one thing part-built. */
+  :root {
+    --bg: #edf0f6;
+    --surface: #ffffff;
+    --surface-2: #e3e8f2;
+    --ink: #131a31;
+    --ink-dim: #58638a;
+    --line: #c8d1e4;
+    --now: #0f6f60;
+    --now-soft: #d8efea;
+    --dream: #5b3ea8;
+    --dream-soft: #e6dffa;
+    --warn: #8a5a00;
+    --warn-bg: #f7ead0;
+    --absent: #9d2f2a;
+    --absent-bg: #f6dcd9;
+    --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+    --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --bg: #0c1120;
+      --surface: #141b2d;
+      --surface-2: #1c2440;
+      --ink: #e7ebf7;
+      --ink-dim: #9aa5c6;
+      --line: #2c3657;
+      --now: #46cfb6;
+      --now-soft: #10322e;
+      --dream: #a98cf5;
+      --dream-soft: #241a40;
+      --warn: #e3b04b;
+      --warn-bg: #352a12;
+      --absent: #ff8276;
+      --absent-bg: #3a1d1b;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --bg: #0c1120;
+    --surface: #141b2d;
+    --surface-2: #1c2440;
+    --ink: #e7ebf7;
+    --ink-dim: #9aa5c6;
+    --line: #2c3657;
+    --now: #46cfb6;
+    --now-soft: #10322e;
+    --dream: #a98cf5;
+    --dream-soft: #241a40;
+    --warn: #e3b04b;
+    --warn-bg: #352a12;
+    --absent: #ff8276;
+    --absent-bg: #3a1d1b;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 56px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    margin: 0;
+  }
+  h1 {
+    font-size: clamp(1.55rem, 4vw, 2.2rem);
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 1.1rem;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-size: 0.95rem;
+  }
+  p {
+    margin: 0;
+  }
+  code,
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .lede {
+    color: var(--ink-dim);
+    max-width: 70ch;
+  }
+  header.top {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .split-note {
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--warn);
+    background: var(--warn-bg);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    max-width: 86ch;
+  }
+  .split-note b {
+    font-family: var(--font-display);
+  }
+
+  .switch {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    overflow: hidden;
+    background: var(--surface);
+    width: fit-content;
+    max-width: 100%;
+  }
+  .switch button {
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 500;
+    border: 0;
+    background: transparent;
+    color: var(--ink-dim);
+    padding: 9px 15px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    text-align: left;
+  }
+  .switch button .sm {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .switch button[aria-selected='true'] {
+    color: #fff;
+    background: var(--now);
+  }
+  .switch button[data-mode='dream'][aria-selected='true'] {
+    background: var(--dream);
+  }
+  .switch button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  .viewhead {
+    margin: 18px 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .viewhead .tag {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .mode-now .viewhead .tag {
+    color: var(--now);
+  }
+  .mode-dream .viewhead .tag {
+    color: var(--dream);
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .panel + .panel {
+    margin-top: 18px;
+  }
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .hint {
+    font-size: 0.78rem;
+    color: var(--ink-dim);
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 880px) {
+    .cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+  }
+  .node {
+    cursor: pointer;
+  }
+  .node:focus {
+    outline: none;
+  }
+  .node:focus-visible .plate {
+    stroke: var(--ink);
+    stroke-width: 3.5;
+  }
+
+  .detail-title {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+  .stepno {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    border-radius: 5px;
+    padding: 1px 7px;
+  }
+  .mode-now .stepno {
+    color: var(--now);
+    background: var(--now-soft);
+  }
+  .mode-dream .stepno {
+    color: var(--dream);
+    background: var(--dream-soft);
+  }
+  .detail-line {
+    color: var(--ink-dim);
+    margin-top: 8px;
+  }
+  .block {
+    margin-top: 15px;
+  }
+  .block > .lbl {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    display: block;
+    margin-bottom: 6px;
+  }
+  ul.tight {
+    margin: 0;
+    padding-left: 1.05rem;
+  }
+  ul.tight li {
+    margin-bottom: 5px;
+  }
+  ul.tight li:last-child {
+    margin-bottom: 0;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 2px 7px;
+    background: var(--surface-2);
+  }
+  .chip.exists {
+    background: var(--now-soft);
+    border-color: var(--now);
+    color: var(--now);
+  }
+  .chip.absent {
+    background: var(--absent-bg);
+    border-color: var(--absent);
+    color: var(--absent);
+  }
+  .chip.none {
+    background: var(--dream-soft);
+    border-color: var(--dream);
+    color: var(--dream);
+  }
+  .hook {
+    border-left: 3px solid var(--line);
+    padding: 2px 0 2px 10px;
+    margin-bottom: 9px;
+  }
+  .hook:last-child {
+    margin-bottom: 0;
+  }
+  .hook.real {
+    border-left-color: var(--now);
+  }
+  .hook.missing {
+    border-left-color: var(--absent);
+  }
+  .hook .what {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+  .hook .why {
+    font-size: 0.86rem;
+    color: var(--ink-dim);
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.86rem;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ink-dim);
+  }
+  td.lay {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .scroller {
+    overflow-x: auto;
+  }
+
+  .rule {
+    background: var(--dream-soft);
+    border: 1px solid var(--dream);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 12px;
+    font-size: 0.88rem;
+  }
+  .rule strong {
+    font-family: var(--font-display);
+  }
+
+  .bridge {
+    margin-top: 26px;
+  }
+  .track {
+    display: grid;
+    gap: 8px;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 10px 12px;
+  }
+  .step.pre {
+    border-color: var(--absent);
+    background: var(--absent-bg);
+  }
+  .step .no {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    color: var(--dream);
+  }
+  .step.pre .no {
+    color: var(--absent);
+  }
+  .step .body > .t {
+    font-weight: 600;
+  }
+  .step .body > .d {
+    font-size: 0.86rem;
+    color: var(--ink-dim);
+    margin: 3px 0 7px;
+  }
+
+  footer.note {
+    margin-top: 28px;
+    color: var(--ink-dim);
+    font-size: 0.86rem;
+    max-width: 80ch;
+  }
+</style>
+
+<div class="wrap" id="root">
+  <header class="top">
+    <span class="eyebrow">qa-context-overlay</span>
+    <h1>Set-up and Dream</h1>
+    <p class="lede">Two different things, deliberately never drawn in one picture.</p>
+  </header>
+
+  <div class="split-note">
+    <b>Why this page has a switch.</b> The first version of it drew one diagram and coloured the
+    nodes by status, which made the whole thing read as a single system that is partly built. It is
+    not. <b>The set-up</b> is how work moves through this repository today — it runs, it has refused
+    things, it has found bugs. <b>The dream</b> is how a run would be judged if the accountable loop
+    existed, and none of it does. The only honest connection between them is the build order at the
+    bottom, which is a list of work, not a picture of a system.
+  </div>
+
+  <div class="switch" role="tablist" aria-label="Which view">
+    <button role="tab" data-mode="now" aria-selected="true">
+      <span class="sm">runs today</span><span>The set-up</span>
+    </button>
+    <button role="tab" data-mode="dream" aria-selected="false">
+      <span class="sm">nothing built</span><span>The dream</span>
+    </button>
+  </div>
+
+  <div class="viewhead" id="viewhead"></div>
+
+  <div class="cols">
+    <section>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="diagram-title"></h2>
+          <span class="hint">click a node · arrow keys move</span>
+        </div>
+        <svg id="diagram" viewBox="0 0 520 520" role="group" aria-label="Flow diagram"></svg>
+      </div>
+      <div id="extra"></div>
+    </section>
+    <section>
+      <div class="panel" id="detail" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <div class="bridge">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>The bridge — build order</h2>
+        <span class="hint"
+          >the only place the two views touch. Dependency order, not importance</span
+        >
+      </div>
+      <div class="track" id="track"></div>
+    </div>
+  </div>
+
+  <footer class="note">
+    One thing on this page is code rather than intention: the obligation rule in
+    <code>src/qe/housekeeping.ts</code> that asks, on any change to the specification, whether every
+    requirement still has a build step and whether a count has been written that will rot. It has
+    tests and a mutation. Everything in the dream is a target with a verification line, and
+    <code>.ai/state/PLAN.md</code> is the only file allowed to say where the work stands.
+  </footer>
+</div>
+
+<script>
+  const NOW = {
+    tag: 'runs today · has refused things · has found bugs',
+    title: 'How a change moves through this repository',
+    blurb:
+      'A pipeline, because work enters, is judged, and leaves. Nothing here loops back on its own — the record at the end is updated by a person reading it.',
+    diagram: 'pipeline',
+    stages: [
+      {
+        n: 1,
+        name: 'Task and charter',
+        line: 'A role and a charter, or a person deciding what to change. Skills are inlined into the prompt rather than opened.',
+        constraints: [
+          'Role restrictions limit activity, not knowledge — every heuristic is available to both families.',
+          'Do not recursively load the repository: structure and targeted search first, then exact files.',
+        ],
+        hooks: [
+          {
+            real: true,
+            what: 'src/agents/roles.ts · .claude/skills/*',
+            why: 'The roles and the skills they inline. Which roles have actually run is printed by npm run sessions — no count here, because this page is a durable file and the last one it carried was already wrong.',
+          },
+          {
+            real: true,
+            what: 'npm run role -- <role> --skills <a,b|none>',
+            why: 'Narrows to a subset of a role’s own skills, to measure what the context buys. Refuses a name the role lacks.',
+          },
+          {
+            real: false,
+            what: 'no charter artefact',
+            why: 'What must be true is in the task string. Nothing records the claims a run is permitted to make, so acceptance drifts into a description of whatever happened.',
+          },
+        ],
+      },
+      {
+        n: 2,
+        name: 'Isolation',
+        line: 'A worktree per run, a preflight, and bounds enforced as tools the agent does not hold.',
+        constraints: [
+          'Never call the SDK’s query() directly — every agent runs under turn, spend and wall-clock limits.',
+          '.env is a person’s file: never read, edited or committed. An AI edits .env.example.',
+          'Destructive actions need explicit authorisation, git commit and push included.',
+        ],
+        hooks: [
+          {
+            real: true,
+            what: 'src/cli/role.ts',
+            why: 'Worktree, preflight, guards, gate. Replaced a lock, change detection, edit tracking and a port check — one cause removed instead of five symptoms patched.',
+          },
+          {
+            real: true,
+            what: 'PreToolUse hook',
+            why: 'Has refused a live call: opus reached for fonts.googleapis.com and was stopped by name. Replaced canUseTool, because a guard counts as proven only when it refuses something real.',
+          },
+          {
+            real: true,
+            what: 'maxStates · exploration policy',
+            why: 'Stopped the Polymer Shop session at the state ceiling, and the session recorded what it could not reach because of it.',
+          },
+          {
+            real: false,
+            what: 'nothing removes finished worktrees',
+            why: 'By design — they accumulate beside the repository until a person removes them. Bash can also cd out of one: the shell guard refuses git writes, secrets and foreign hosts, not paths.',
+          },
+        ],
+      },
+      {
+        n: 3,
+        name: 'Work and evidence',
+        line: 'The run edits, drives a browser, or both — and writes artefacts as it goes.',
+        constraints: [
+          'Evidence beats memory: read the file, run the check. Never claim a check ran when it did not.',
+          'A report that cannot say how complete it is, is not finished.',
+          'A withheld body is recorded as withheld, never as absent.',
+        ],
+        hooks: [
+          {
+            real: true,
+            what: 'src/capture/network.ts',
+            why: 'Method, path, status, timing, bodies by policy. The evidence layer every state-change assertion reads.',
+          },
+          {
+            real: true,
+            what: 'src/tools/page-scanner.ts · aria · frames · announcements · surfaces',
+            why: 'Four element sources and a surface classifier, with the frames it cannot enter declared as blind spots rather than silence.',
+          },
+          {
+            real: true,
+            what: 'npm run scan-drift',
+            why: 'Exit 2 when it could not compare. A scan it cannot read is never reported as a change it measured.',
+          },
+          {
+            real: false,
+            what: 'no context manifest',
+            why: 'Skills are inlined, so what a run was told is reconstructed rather than stored. Two runs that differ cannot be compared after the fact.',
+          },
+        ],
+      },
+      {
+        n: 4,
+        name: 'Mechanical gates',
+        line: 'The part that genuinely works. Scripts and deterministic experiments, all exiting non-zero.',
+        constraints: [
+          'A test must prove behaviour: assert the UI and the captured network call, and read a write back.',
+          'Never widen a selector or delete an assertion to make a test green.',
+          'A figure from one run carries n=1, written beside the number.',
+        ],
+        hooks: [
+          {
+            real: true,
+            what: 'npm run check · assert-quality · gate',
+            why: 'Format, lint, typecheck; the assertion floor that gates CI; a PASS / CONDITIONAL / FAIL verdict written to artifacts/verdict.json.',
+          },
+          {
+            real: true,
+            what: 'npm run mutate',
+            why: 'One declared mutation per enforced rule — the registry in src/cli/mutate.ts is the count. Baseline is the unit, integration and harness projects — so a sweep needs a clean tree, which is how it refused one here.',
+          },
+          {
+            real: true,
+            what: 'fault-check · process-fault · known-defect-check · bug-replay',
+            why: 'Does a spec notice a 500; does a subject test notice its process dying; how many tests stand in for a defect; and faults with a different author, replayed from a subject’s own history.',
+          },
+          {
+            real: true,
+            what: 'npm run precommit',
+            why: 'Dead commands and paths in docs, uncatalogued skills, plan freshness — plus the questions no scanner can answer, printed at the moment someone is already looking.',
+          },
+          {
+            real: false,
+            what: 'none of it runs in CI as a release gate',
+            why: 'The instruments exist and are invoked by whoever remembers them. There is a .github/workflows, and the gate is not the thing that decides a merge.',
+          },
+        ],
+      },
+      {
+        n: 5,
+        name: 'Review',
+        line: 'What reaches a person, and the stage with the least mechanism of any here.',
+        constraints: [
+          'The user owns every commit and push. Reach a coherent point, say what it would contain, let them decide.',
+          'Draw the flow before concluding how it works — it has found three classes of fault that reading files did not.',
+        ],
+        hooks: [
+          {
+            real: true,
+            what: 'the precommit judgement block',
+            why: 'Four questions printed before a commit, including what this change assumes that nothing other than its own subject has exercised.',
+          },
+          {
+            real: false,
+            what: 'nothing records a decision',
+            why: 'Accepted, changed or deferred is not captured anywhere, so the rate of accepting without change — the one number that would show review becoming ceremony — cannot be computed for any run ever done here.',
+          },
+          {
+            real: false,
+            what: 'no limit on what arrives at once',
+            why: 'Nothing stops a batch of work landing faster than it can be judged.',
+          },
+        ],
+      },
+      {
+        n: 6,
+        name: 'Record',
+        line: 'Where the result is written down, and the only place allowed to say what is true today.',
+        constraints: [
+          'No inventory counts in documentation — name the command that produces the number.',
+          'A stale number is worse than no number, because it is believed.',
+          'Attribution lives in docs/sources.md, never inline.',
+        ],
+        hooks: [
+          {
+            real: true,
+            what: '.ai/state/PLAN.md',
+            why: 'Proven, Not proven, the work queue, and a head stamp that precommit refuses to let go stale. It has caught that staleness twice in this session alone.',
+          },
+          {
+            real: true,
+            what: '.ai/state/HANDOFF.md · docs/',
+            why: 'Durable agreements, traps found the hard way, and the reasoning that outlives a run.',
+          },
+          {
+            real: false,
+            what: 'the record is prose',
+            why: 'Which means it is read by people and by nothing else. A required hand-back format was once simply not produced, and no mechanism noticed.',
+          },
+        ],
+      },
+    ],
+  };
+
+  const DREAM = {
+    tag: 'nothing built · every id below is a target',
+    title: 'How a run would be judged',
+    blurb:
+      'A ring, because it closes: stage 8 re-weights the routing in stage 5. That feedback is the whole point, and it is the part that does not exist anywhere today.',
+    diagram: 'ring',
+    stages: [
+      {
+        n: 1,
+        name: 'Charter',
+        line: 'What must be true, written before the work, with the claims the run is permitted to make and the evidence each requires. Authored outside the run and read-only to it.',
+        constraints: [
+          'A charter naming no acceptance evidence is refused.',
+          'A run that can rewrite its own acceptance criteria needs no other way to pass.',
+        ],
+        reqs: ['ID-3', 'ID-2'],
+      },
+      {
+        n: 2,
+        name: 'Bounded execution',
+        line: 'One agent, one bounded task, least privilege, contract-only communication, a budget. The stage the set-up already does well.',
+        constraints: [
+          'Authority is declared before the run and enforced by what the agent holds, not by what it was told.',
+          'A tool held but not declared is as much a fault as the reverse.',
+        ],
+        reqs: ['ID-1', 'ID-2', 'SUP-1'],
+      },
+      {
+        n: 3,
+        name: 'Evidence capture',
+        line: 'Artefacts, with redaction applied before anything becomes a model input and recorded in the artefact rather than invisibly.',
+        constraints: [
+          'A replayed session is a credential: scoped, expiring, never a model input.',
+          'A row whose evidence has been pruned reads COULD NOT CHECK rather than keeping its verdict.',
+        ],
+        reqs: ['SEC-1', 'SEC-3', 'LED-7', 'AUD-3'],
+      },
+      {
+        n: 4,
+        name: 'Claim extraction',
+        line: 'Typed rows bound to the artefacts that earn them. Prose stays welcome and carries no authority.',
+        constraints: [
+          'Six claim types, each declaring what evidence can earn it.',
+          'Derivable rows are derived by script; the agent writes only judged and deviation.',
+          'Every figure carries its sample count in the row.',
+          'The record cannot be edited by the thing it judges.',
+        ],
+        reqs: ['LED-1', 'LED-2', 'LED-3', 'LED-4', 'LED-5', 'LED-6', 'AUD-1', 'AUD-2'],
+      },
+      {
+        n: 5,
+        name: 'The ladder',
+        line: 'Each claim settled at the cheapest layer that can settle it — script, experiment, local model, frontier model, person.',
+        constraints: [
+          'A question with a mechanical answer may not be routed above L1.',
+          'No layer may overturn a lower layer’s mechanical finding.',
+          'L2 may pass, question or abstain. Never condemn.',
+        ],
+        reqs: ['LAD-1', 'LAD-3', 'LAD-4', 'LAD-5', 'LAD-6', 'LOC-1', 'LOC-5', 'LOC-6'],
+      },
+      {
+        n: 6,
+        name: 'Verdict',
+        line: 'Five words, and no type able to represent a verdict the code has not earned.',
+        constraints: [
+          'PASS · FAIL · NOT RUN · COULD NOT CHECK · NEEDS JUDGEMENT, and nothing else.',
+          'One NOT RUN prevents an aggregate PASS, and an aggregate names its weakest member.',
+        ],
+        reqs: ['VER-1', 'VER-2', 'VER-3', 'VER-4'],
+      },
+      {
+        n: 7,
+        name: 'Judgement queue',
+        line: 'Only NEEDS JUDGEMENT reaches a person — as a question, with evidence, and with the decision written back onto the claim.',
+        constraints: [
+          'A declared limit. When it is full the loop stops starting work rather than batching judgement deeper.',
+          'Accept, change or defer. Defer is a valid answer.',
+          'Maintenance is a separate class with no power to stop the loop.',
+        ],
+        reqs: ['QUE-1', 'QUE-2', 'QUE-5', 'QUE-6', 'RAT-1'],
+      },
+      {
+        n: 8,
+        name: 'Calibration',
+        line: 'The instruments measured against human labels, with an error budget — and the stage that makes the other seven worth anything.',
+        constraints: [
+          'Counts with the denominator printed, never a rate from a handful of labels.',
+          'A verifier over its budget is demoted to advisory and says so in its own output.',
+          'Holdout agreement reported separately from briefed agreement.',
+        ],
+        reqs: ['CAL-1', 'CAL-3', 'CAL-4', 'GOLD-1', 'GOLD-3', 'GOLD-4', 'PIN-1'],
+      },
+    ],
+    ladder: [
+      [
+        'L0',
+        'Schema validity, exit codes, artefact existence, diff scope, staleness, budget overrun',
+        'Anything requiring a reading of meaning',
+      ],
+      [
+        'L1',
+        'Would the suite notice? — mutation, poison, fault injection, bug replay, holdout',
+        'Whether noticing mattered',
+      ],
+      [
+        'L2',
+        'Bulk classification of language: does this report name an oracle, is this claim bound to evidence',
+        'A close call, a final FAIL, anything L0 or L1 answers',
+      ],
+      [
+        'L3',
+        'Judgement on evidence: is this risk real, is this requirement sufficient',
+        'Intent, trade-offs, release, destructive authorisation',
+      ],
+      [
+        'L4',
+        'Intent, consequential trade-offs, release authority, authorising a destructive action',
+        'Anything the layers below have settled mechanically',
+      ],
+    ],
+  };
+
+  const TRACK = [
+    {
+      n: '0',
+      pre: true,
+      t: 'Preconditions — not improvements',
+      d: 'What must hold for the loop to mean anything. All scripts except the stop path, which cannot be proven without a live run.',
+      reqs: ['INJ-1', 'AUD-1', 'AUD-2', 'SEC-2', 'STOP-1', 'FAIL-1', 'ID-2'],
+    },
+    {
+      n: '1',
+      t: 'Context manifest per run',
+      d: "Ahead of the ledger because the ledger's author block carries the manifest hash. Until a run records what context it had, no comparison between runs means anything.",
+      reqs: ['CTX-1', 'CTX-3'],
+    },
+    {
+      n: '2',
+      t: 'The ledger is the contract',
+      d: 'Nothing else can be built against prose, and every later step reads it. Its row shape is fixed at step 0, because tamper-evidence means each row hashes the one before it.',
+      reqs: ['LED-1', 'LED-7', 'ID-3'],
+    },
+    {
+      n: '3',
+      t: 'Verdict types',
+      d: 'NOT RUN and COULD NOT CHECK as first-class outcomes, with the unreachability constraint.',
+      reqs: ['VER-1', 'VER-4'],
+    },
+    {
+      n: '4',
+      t: 'The labelled set',
+      d: 'Built from findings already on disk. Assembly is mechanical; the labels are judgement, so settled cases come first.',
+      reqs: ['GOLD-1', 'GOLD-4'],
+    },
+    {
+      n: '5',
+      t: 'The ladder, enforced in code',
+      d: 'Routing and authority as types rather than documentation, including the recorded dispute path.',
+      reqs: ['LAD-1', 'LAD-5'],
+    },
+    {
+      n: '6',
+      t: 'The local-model seam',
+      d: 'A sibling of runAgent: single-shot, no tools, budgeted, never a replacement. PLAN item 9.',
+      reqs: ['LOC-1', 'LOC-6'],
+    },
+    {
+      n: '7',
+      t: 'Calibration',
+      d: 'The cheap verifiers against step 4’s set, with an error budget and the escalation rate that says whether they saved anything.',
+      reqs: ['CAL-1', 'LAD-6'],
+    },
+    {
+      n: '8',
+      t: 'The judgement queue',
+      d: "Its classes, its limit and the stop rule. The queue's own two missing outcomes are at step 13, so the loop does not close here.",
+      reqs: ['QUE-1', 'QUE-4'],
+    },
+    {
+      n: '9',
+      t: 'Owner, rhythm, baseline',
+      d: 'Generalised from the plan-freshness check that already exists and has already failed CI twice.',
+      reqs: ['DRIFT-1', 'DRIFT-3'],
+    },
+    {
+      n: '10',
+      t: 'The gauges',
+      d: 'Decision quality ratio and queue depth. Meaningless before everything above.',
+      reqs: ['RAT-1', 'RAT-2'],
+    },
+    {
+      n: '11',
+      t: 'The rest of the trust boundary',
+      d: 'Inherited context checked before inlining, the injection corpus scored as a regression surface, external prompt text pinned.',
+      reqs: ['INJ-2', 'INJ-3', 'SUP-1'],
+    },
+    {
+      n: '12',
+      t: 'Secrets, stopping, identity',
+      d: 'Redaction before a model input, irreversible actions enumerated rather than name-matched, an agent identity distinct from a person’s.',
+      reqs: ['SEC-1', 'STOP-2', 'STOP-3', 'ID-1'],
+    },
+    {
+      n: '13',
+      t: 'Pinning, agent boundaries, and the decision written back',
+      d: "Including the queue's two missing outcomes. QUE-6 is where the ring finally closes.",
+      reqs: ['PIN-1', 'PIN-2', 'DEL-1', 'DEL-2', 'QUE-5', 'QUE-6'],
+    },
+  ];
+
+  let mode = 'now';
+  let sel = 0;
+
+  const view = () => (mode === 'now' ? NOW : DREAM);
+
+  function pipeline(stages) {
+    const n = stages.length,
+      w = 520,
+      padX = 34,
+      y = 150;
+    const gap = (w - padX * 2) / (n - 1);
+    const p = [];
+    p.push(
+      `<text x="${padX}" y="38" fill="var(--ink-dim)" font-family="var(--font-mono)" font-size="10.5" letter-spacing="1.2">WORK IN</text>`,
+    );
+    p.push(
+      `<text x="${w - padX}" y="38" text-anchor="end" fill="var(--ink-dim)" font-family="var(--font-mono)" font-size="10.5" letter-spacing="1.2">RECORD OUT</text>`,
+    );
+    p.push(
+      `<line x1="${padX}" y1="${y}" x2="${w - padX}" y2="${y}" stroke="var(--line)" stroke-width="16"/>`,
+    );
+    p.push(
+      `<line x1="${padX}" y1="${y}" x2="${w - padX}" y2="${y}" stroke="var(--now-soft)" stroke-width="12"/>`,
+    );
+    for (let i = 0; i < n - 1; i++) {
+      const ax = padX + gap * (i + 0.5);
+      p.push(
+        `<path d="M -5 -4 L 5 0 L -5 4 Z" fill="var(--now)" opacity="0.55" transform="translate(${ax.toFixed(1)} ${y})"/>`,
+      );
+    }
+    stages.forEach((s, i) => {
+      const x = padX + gap * i;
+      const on = i === sel;
+      const anyMissing = s.hooks.some((h) => !h.real);
+      p.push(
+        `<g class="node" data-i="${i}" tabindex="0" role="button" aria-label="Stage ${s.n}: ${s.name}">` +
+          `<circle class="plate" cx="${x.toFixed(1)}" cy="${y}" r="23" fill="${on ? 'var(--now)' : 'var(--surface)'}" stroke="var(--now)" stroke-width="2.5"/>` +
+          `<text x="${x.toFixed(1)}" y="${y + 5}" text-anchor="middle" fill="${on ? '#fff' : 'var(--ink)'}" font-family="var(--font-mono)" font-size="14">${s.n}</text>` +
+          (anyMissing
+            ? `<circle cx="${(x + 17).toFixed(1)}" cy="${y - 17}" r="5" fill="var(--absent)"/>`
+            : '') +
+          `<text x="${x.toFixed(1)}" y="${y + 52}" text-anchor="middle" fill="var(--ink)" font-family="var(--font-display)" font-size="11.5" font-weight="500">${s.name.split(' ')[0]}</text>` +
+          (s.name.split(' ').length > 1
+            ? `<text x="${x.toFixed(1)}" y="${y + 66}" text-anchor="middle" fill="var(--ink)" font-family="var(--font-display)" font-size="11.5" font-weight="500">${s.name.split(' ').slice(1).join(' ')}</text>`
+            : '') +
+          `</g>`,
+      );
+    });
+    p.push(
+      `<text x="${w / 2}" y="${y + 120}" text-anchor="middle" fill="var(--absent)" font-family="var(--font-mono)" font-size="10.5">● a stage with something missing from its set-up</text>`,
+    );
+    p.push(
+      `<text x="${w / 2}" y="${y + 150}" text-anchor="middle" fill="var(--ink-dim)" font-size="11">no stage feeds back — the record is updated by a person reading it</text>`,
+    );
+    return `<svg id="diagram" viewBox="0 0 520 330" role="group" aria-label="Pipeline">${p.join('')}</svg>`;
+  }
+
+  function ring(stages) {
+    const cx = 260,
+      cy = 258,
+      r = 170,
+      p = [];
+    p.push(
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--line)" stroke-width="20"/>`,
+    );
+    p.push(
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--dream-soft)" stroke-width="16"/>`,
+    );
+    for (let i = 0; i < stages.length; i++) {
+      const mid = ((i + 0.5) / stages.length) * Math.PI * 2 - Math.PI / 2;
+      const ax = cx + Math.cos(mid) * r,
+        ay = cy + Math.sin(mid) * r;
+      p.push(
+        `<path d="M -5 -4 L 5 0 L -5 4 Z" fill="var(--dream)" opacity="0.55" transform="translate(${ax.toFixed(1)} ${ay.toFixed(1)}) rotate(${((mid * 180) / Math.PI + 90).toFixed(1)})"/>`,
+      );
+    }
+    p.push(
+      `<text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="var(--dream)" font-family="var(--font-mono)" font-size="11" letter-spacing="1.3">IT CLOSES</text>`,
+    );
+    p.push(
+      `<text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--ink-dim)" font-size="11">stage 8 re-weights stage 5</text>`,
+    );
+    p.push(
+      `<text x="${cx}" y="${cy + 32}" text-anchor="middle" fill="var(--ink-dim)" font-size="11">that feedback is what does not exist</text>`,
+    );
+    stages.forEach((s, i) => {
+      const a = (i / stages.length) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(a) * r,
+        y = cy + Math.sin(a) * r;
+      const lx = cx + Math.cos(a) * (r + 54),
+        ly = cy + Math.sin(a) * (r + 54);
+      const anchor = Math.abs(Math.cos(a)) < 0.28 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end';
+      const on = i === sel;
+      p.push(
+        `<g class="node" data-i="${i}" tabindex="0" role="button" aria-label="Stage ${s.n}: ${s.name}">` +
+          `<circle class="plate" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="25" fill="${on ? 'var(--dream)' : 'var(--surface)'}" stroke="var(--dream)" stroke-width="2.5" stroke-dasharray="${on ? '0' : '4 3'}"/>` +
+          `<text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" text-anchor="middle" fill="${on ? '#fff' : 'var(--ink)'}" font-family="var(--font-mono)" font-size="14">${s.n}</text>` +
+          `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="var(--ink)" font-family="var(--font-display)" font-size="12.5" font-weight="500">${s.name}</text>` +
+          `</g>`,
+      );
+    });
+    return `<svg id="diagram" viewBox="0 0 520 520" role="group" aria-label="Ring">${p.join('')}</svg>`;
+  }
+
+  function renderDiagram() {
+    const v = view();
+    const host = document.getElementById('diagram').parentNode;
+    const old = document.getElementById('diagram');
+    const markup = v.diagram === 'ring' ? ring(v.stages) : pipeline(v.stages);
+    const tmp = document.createElement('div');
+    tmp.innerHTML = markup;
+    host.replaceChild(tmp.firstElementChild, old);
+    document.querySelectorAll('.node').forEach((g) => {
+      g.addEventListener('click', () => pick(+g.dataset.i));
+      g.addEventListener('keydown', (e) => {
+        const len = view().stages.length;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          pick(+g.dataset.i);
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          pick((sel + 1) % len);
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          pick((sel + len - 1) % len);
+        }
+      });
+    });
+  }
+
+  function renderDetail() {
+    const v = view(),
+      s = v.stages[sel];
+    const hooks = s.hooks
+      ? `<div class="block"><span class="lbl">Hooks in this repository</span>${s.hooks
+          .map(
+            (h) =>
+              `<div class="hook ${h.real ? 'real' : 'missing'}"><div class="what">${h.real ? '' : 'missing — '}${h.what}</div><div class="why">${h.why}</div></div>`,
+          )
+          .join('')}</div>`
+      : '';
+    const reqs = s.reqs
+      ? `<div class="block"><span class="lbl">Requirements · none built</span><div class="chips">${s.reqs.map((r) => `<span class="chip none">${r}</span>`).join('')}</div></div>`
+      : '';
+    document.getElementById('detail').innerHTML =
+      `<div class="detail-title"><span class="stepno">stage ${s.n}</span><h2>${s.name}</h2></div>
+       <p class="detail-line">${s.line}</p>
+       <div class="block"><span class="lbl">Constraints</span><ul class="tight">${s.constraints.map((c) => `<li>${c}</li>`).join('')}</ul></div>
+       ${hooks}${reqs}`;
+  }
+
+  function renderExtra() {
+    const el = document.getElementById('extra');
+    if (mode !== 'dream') {
+      el.innerHTML = '';
+      return;
+    }
+    el.innerHTML = `<div class="panel"><div class="panel-head"><h2>The checkpoint ladder</h2><span class="hint">cost rises downward</span></div>
+        <div class="scroller"><table><thead><tr><th>Layer</th><th>May settle</th><th>Must never settle</th></tr></thead>
+        <tbody>${DREAM.ladder.map(([l, a, b]) => `<tr><td class="lay">${l}</td><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></div>
+        <div class="rule"><strong>Routing.</strong> Lowest layer that can answer it.
+        <br><strong>Authority.</strong> No layer overturns a lower layer’s mechanical finding.
+        <br><strong>Asymmetry.</strong> L2 may pass, question or abstain — never condemn.
+        <br><strong>Escalation.</strong> Only on demonstrated failure — bad schema, empty result, over the input ceiling, timed out. All four mean <em>could not answer</em>, never <em>answered wrongly</em>.</div></div>`;
+  }
+
+  function renderHead() {
+    const v = view();
+    document.getElementById('root').className = 'wrap mode-' + mode;
+    document.getElementById('viewhead').innerHTML =
+      `<span class="tag">${v.tag}</span><p class="lede">${v.blurb}</p>`;
+    document.getElementById('diagram-title').textContent = v.title;
+  }
+
+  function pick(i) {
+    sel = i;
+    renderDiagram();
+    renderDetail();
+    const node = document.querySelector(`.node[data-i="${i}"]`);
+    if (node && document.activeElement && document.activeElement.classList.contains('node'))
+      node.focus();
+  }
+
+  function setMode(m) {
+    mode = m;
+    sel = 0;
+    document
+      .querySelectorAll('.switch button')
+      .forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
+    renderHead();
+    renderDiagram();
+    renderDetail();
+    renderExtra();
+  }
+
+  document
+    .querySelectorAll('.switch button')
+    .forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  document.getElementById('track').innerHTML = TRACK.map(
+    (s) =>
+      `<div class="step${s.pre ? ' pre' : ''}"><div class="no">${s.n}</div>
+       <div class="body"><div class="t">${s.t}</div><div class="d">${s.d}</div>
+         <div class="chips">${s.reqs.map((r) => `<span class="chip">${r}</span>`).join('')}</div></div></div>`,
+  ).join('');
+
+  setMode('now');
+</script>

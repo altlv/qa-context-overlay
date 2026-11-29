@@ -123,13 +123,15 @@ export const CONSEQUENCES: Consequence[] = [
       'PLAN.md still describe it correctly under Proven or Not proven?',
   },
   {
-    touches: /^docs\/(requirements|accountable-loop)\.md$/,
+    touches: /^docs\/(requirements|accountable-loop)\.md$|^docs\/flow\.html$/,
     obligation:
       'a specification changed — does every requirement id still appear in a build ' +
       'step, do the precondition lists in docs/requirements.md and ' +
-      'docs/accountable-loop.md still name the same ids, and did a count get written ' +
-      'that will rot? The register said "thirty-odd requirements" while holding 64, ' +
-      'and sixteen ids had no build step at all',
+      'docs/accountable-loop.md still name the same ids, does docs/flow.html still ' +
+      'show the same build order and the same ids per stage, and did a count get ' +
+      'written that will rot? The register said "thirty-odd requirements" while ' +
+      'holding 64, sixteen ids had no build step at all, and the flow page claimed ' +
+      'eighteen skills against seventeen on disk',
   },
 ];
 

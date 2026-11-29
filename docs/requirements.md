@@ -298,6 +298,21 @@ right withholds nothing, so the live count is printed before each calibration ru
 _Verified by:_ the loader refuses a wholly-holdout set, filters holdouts before any briefing, and
 prints the live holdout count.
 
+**GOLD-4 — Every recorded human decision on a verdict becomes a labelled case, and a case drawn
+from history declares the output shape it was drawn from.**
+_Prevents:_ a set that was true about the old harness being used to calibrate the new one. The
+sources `GOLD-1` names are archived runs of the **current** set-up; once the loop exists, a run's
+output is a charter, a ledger and extracted claims instead, and a case built against the old
+shape becomes a test of the case. The same trap the integration brief already names for recorded
+model sessions: a fixture the model has outgrown is a test of the fixture.
+It also removes the reason the set does not get built. A labelling session is a project nobody
+schedules; `QUE-6` writes back what a person decided about a verdict as a matter of course, and
+each of those decisions is a label in the current shape, on a question that actually arose, at no
+extra cost.
+_Verified by:_ a test that a decision recorded in the judgement queue appears as a labelled case;
+a test that a case whose declared shape no longer matches the current one is excluded from
+calibration rather than silently counted.
+
 ---
 
 ## LAD — the ladder, enforced
@@ -370,7 +385,15 @@ returns `COULD NOT CHECK`.**
 _Prevents:_ a local model that stalls silently becoming an indefinite hang in a gate step. A model
 that cannot solve a problem loops rather than erroring — `CLAUDE.md` non-negotiable 2, which holds
 for local models with no billing to make the loop visible.
-_Verified by:_ a timeout test asserting `COULD NOT CHECK`.
+**On this machine the binding bound is input size, not tokens generated.** Measured 2026-11-29,
+`n=1` per model: Ollama reports `100% CPU` for every model — there is no GPU to offload to — and
+reading a 1,835-token prompt took **57s on `qwen3-coder:30b` and 37s on `qwen3:4b`** (32 and 49
+tokens per second). Generation is comparatively cheap. So a prompt is refused **before** it is
+sent when it exceeds a declared ceiling, rather than being allowed to run into a wall-clock
+limit: the call would otherwise burn its whole budget reading and return nothing. A script
+extracts the snippet; the model never receives a ledger, a scan or a diff whole.
+_Verified by:_ a timeout test asserting `COULD NOT CHECK`; a test that a prompt over the declared
+input ceiling is refused without a call being made.
 
 **LOC-3 — The model id and endpoint are recorded in every verdict the seam produces.**
 _Prevents:_ a figure from one model being compared with a figure from another. A smaller model
@@ -387,6 +410,22 @@ _Verified by:_ the hash appears in the verdict; a test that editing the prompt c
 _Prevents:_ an uncalibrated instrument gating a decision. Until `CAL-3` reports a disagreement rate
 with a denominator, every L2 verdict is advisory by construction.
 _Verified by:_ a test that a release verdict composed only of L2 verdicts is refused.
+
+**LOC-6 — A question that a local layer can answer goes to it first, and escalates only on
+demonstrated failure. Two triggers, and only the first exists before calibration.**
+_Mechanical, available immediately:_ output that does not satisfy the declared schema, an empty
+result, a prompt over the input ceiling, or a call that exceeded its wall-clock bound. All four
+are decidable by script with no judgement, and all four mean **could not answer** — never
+answered wrongly.
+_Calibration-driven, accrues:_ a measured error rate for that layer on that class of question,
+from `CAL-3`. Until it has a denominator, the mechanical triggers are the whole of the escalation
+policy, and that limit is stated rather than implied.
+_Prevents:_ two opposite failures. Sending every question to the most capable available judge,
+which is what the harness does today; and preferring a local layer on grounds of price, which is
+not evidence about capability — a cheaper call that answers wrongly costs more than it saves.
+Which model occupies a layer is a swappable entry in a table, so replacing one changes no rule.
+_Verified by:_ a test per mechanical trigger asserting escalation; a test that a layer with no
+recorded error rate cannot be preferred on cost grounds alone.
 
 ---
 
@@ -489,7 +528,9 @@ for two different reasons.
 
 **DRIFT-1 — Every artefact the harness relies on declares an owner, a review rhythm and a
 baseline.**
-Skills, prompts, mutation sets, the labelled set, app configs, briefs.
+Skills, prompts, mutation sets, the labelled set, app configs, briefs, and `docs/flow.html` —
+the set-up-and-dream page, which is a readme for people and therefore the artefact most likely to
+be believed after it stops being true.
 _Prevents:_ written information rotting. Docs, requirements, prompts, agent definitions and
 knowledge bases all rot, and the rot is invisible because the file still reads well.
 _Verified by:_ a manifest check that every registered artefact has all three, failing on a missing
@@ -627,8 +668,20 @@ _Prevents:_ subject source, captured traffic or session evidence leaving the mac
 Ollama model name gave no indication where it runs. `deepseek-v4.1-flash:cloud` and
 `glm-5.3-flash:cloud` sit in the same model list as `qwen3-coder:30b`, and the only visible
 difference is a suffix.
+_Declared 2026-11-29, by the harness owner:_ what may reach a remote endpoint is decided **per
+subject, not globally**. Each subject declares whether its own source is public; a public
+subject's source may be sent, and **a subject that has declared nothing is refused**, so adding
+an app cannot widen the boundary by silence. `apps/app-config.ts` already separates ownership
+(`external`) from risk (the environment key) and says so; this is a third axis beside them, and
+it is neither of those two — a subject can be someone else's and still be public, or ours and
+not.
+Harness text — a requirement, a claim string, prose this repository wrote — may always be sent.
+Captured network bodies, scan output and session evidence may **never** be: they carry real
+tokens and test-login credentials, and widening that is a separate decision rather than an
+extension of this one. `.env` and its variants are readable by no seam at all, local or remote.
 _Verified by:_ the seam refuses an unclassified endpoint; a test that a payload class not
-declared remote-safe cannot be sent to a remote endpoint.
+declared remote-safe cannot be sent to a remote endpoint; a test that a subject with no declared
+source class is refused by default.
 
 **SEC-3 — Once the harness holds a replayed session, it is treated as a credential: scoped to
 one subject, expiring, and never an input to a model.**

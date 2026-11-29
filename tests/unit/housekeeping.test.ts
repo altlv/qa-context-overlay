@@ -243,6 +243,14 @@ test.describe('obligations derived from the diff', () => {
     ).toContain('build step');
   });
 
+  test('should ask the flow page whether it still matches the specification it illustrates', () => {
+    const obligations = obligationsFor(['docs/flow.html']);
+    expect(
+      obligations.join(' '),
+      'the page is a readme for people, so it is the artefact most likely to be believed after it stops being true — it already claimed eighteen skills against seventeen on disk',
+    ).toContain('same build order');
+  });
+
   test('should ask every change what it assumes, because that is where the unknown ones hide', () => {
     // The four coursera-rag bugs were each invisible until a second subject disagreed.
     // No scanner finds an assumption nothing has contradicted yet, so it is asked rather than checked.
