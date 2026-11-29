@@ -89,6 +89,28 @@ The stopping rule is the same one the discipline frame states — if you will no
 not keep it. A requirement below that nobody owns should be deleted from this file rather than
 left as an aspiration, because an unowned requirement reads as a plan and functions as a reproach.
 
+## Before implementation starts
+
+Three things are true of this register that a reader starting work should know, because none of
+them is visible from the requirement rows themselves.
+
+**Nothing here has been measured, and the only part of this specification that exists as code is
+the gate that checks the specification.** `obligationsFor` in `src/qe/housekeeping.ts` asks, on
+any change to this file or to `docs/accountable-loop.md`, whether every id still has a build
+step and whether a count has been written that will rot. It has tests and a mutation each. Every
+other id below is a target.
+
+**Start at step 0, then step 1.** The build order in `docs/accountable-loop.md` is dependency
+order, and the precondition tier is first because every step after it reads a ledger and trusts
+its input. Within step 0, `AUD-1` comes before the rest: the other requirements are claims about
+the ledger, and a ledger the run can rewrite supports none of them.
+
+**A requirement written from one subject's failures is a sample of one.** This repository has
+measured that: registering a second coder subject with a different test stack found four harness
+bugs on its first two runs, none visible from the first. The equivalent here is that the first
+subject to disagree with a requirement below is more informative than the next ten requirements
+added to it.
+
 ## Where the regress stops
 
 Every checkpoint here is verified by another checkpoint, which invites the obvious question. The

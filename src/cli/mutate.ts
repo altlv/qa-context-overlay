@@ -275,6 +275,23 @@ const MUTATIONS: Mutation[] = [
     breaks: 'A plan the latest commit did not update must not count as current',
   },
   {
+    // The hand-typed version of this check found sixteen requirements with no build
+    // step and a count that had already rotted. A silent regex is how it stops asking.
+    file: 'src/qe/housekeeping.ts',
+    find: 'touches: /^docs\\/(requirements|accountable-loop)\\.md$/,',
+    replace: 'touches: /^never-matches$/,',
+    breaks:
+      'A specification change must be asked whether every requirement id still has a build step',
+  },
+  {
+    // Nothing scans for an assumption nothing has contradicted yet, so the only
+    // mechanism is the question. Removing it loses the one prompt that is never irrelevant.
+    file: 'src/qe/housekeeping.ts',
+    find: "'and has anything other than the one it was built against exercised that assumption? ' +",
+    replace: "'' +",
+    breaks: 'Every change must be asked what it assumes about a subject, a model or an environment',
+  },
+  {
     // The check a hand-typed count lacked: it read an old results file and quoted it.
     file: 'src/qe/facts.ts',
     find: '  if (Math.floor(newestSource) > ranAt) {',

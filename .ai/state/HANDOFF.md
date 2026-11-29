@@ -94,6 +94,17 @@ heuristics are separate tools that also support it. All are needed.
 
 Curated, not appended. Delete anything that stops being true.
 
+- **Never round-trip a tracked file through Python's text mode on this machine.**
+  `.gitattributes` sets `* text=auto eol=lf` because prettier enforces `endOfLine: lf` and a
+  Windows checkout would otherwise fail `format:check` on a clean clone. Python's `open(p,'w')`
+  translates `\n` to `\r\n` here, so reading a file and writing it back — even writing back
+  **byte-identical content** — rewrites all of it to CRLF. On 2026-11-29 that happened while
+  verifying two mutations by hand: the script reported `restored: True` because the string
+  comparison it made was true, and git reported the whole file modified with
+  "CRLF will be replaced by LF the next time Git touches it". A restore that compares content
+  and not bytes cannot see this. Use `git checkout -- <file>` to put a file back, pass
+  `newline='\n'` when writing one, or use the editing tools, which preserve the endings.
+
 - **Credentials cannot be checked by looking for an environment variable, and "I cannot
   verify this" is a claim that needs evidence like any other.** On 2026-10-05 a session
   reported that item 30 could not run because `ANTHROPIC_API_KEY` was unset in its shell, and

@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `39f36a2` — the commit this file was last checked against. A file cannot name
+Head is `80a0701` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -207,7 +207,23 @@ it, rather than reading as evidence it did not stand behind.
   2026-09-24, and it cannot be:** its baseline is the unit + integration + harness projects
   and the harness project cannot launch a browser, so it exits 2 rather than score a
   shrunken suite. The six rules added that day were verified instead as 6/6 against the
-  unit project by hand, which is the projection that can kill them. **150 declared**
+  unit project by hand, which is the projection that can kill them. **162 declared** on
+  2026-11-29 — this line read "150 declared" while the registry held 160, so the count was
+  stale by ten before the two added that day, which is what a hand-maintained number in a
+  file nobody re-counts does. **The stated reason it cannot run is no longer the true one.**
+  On 2026-11-29 all three baseline projects ran here — 1278 passed, 47.6s, the harness
+  project launching a browser throughout — so the browser is no longer what blocks a sweep.
+  What blocked it that day was the working tree: `tests/integration/precommit.int.test.ts`
+  runs the real `precommit` against the real repository, so a code-only change in progress
+  makes the plan-freshness rule refuse, three of its tests fail, and `mutate` declines its
+  baseline and exits 2. That is the rule working and the baseline being unobtainable for the
+  same reason, and it means a full sweep is possible only from a clean tree or one whose
+  pending commit touches this file. The two rules added that day were verified by hand as
+  **2/2** against the unit project, each confirmed to kill exactly the one test written for
+  it and no other — the projection that can kill them, and the check `mutate.ts` demands
+  before a score is trusted. **The full sweep has still not been re-run since 2026-09-19**,
+  so `144/144` describes a registry eighteen rules smaller than today's and is quoted here
+  as history, not as a current score.
 - `npm run gate` **FAIL** — 65 failing tests, the two groups above, written to
   `artifacts/verdict.json`. `npm run assert-quality` **69 files, 11 findings, all
   pre-existing** — three test files carry them, untouched since the branch point, and
