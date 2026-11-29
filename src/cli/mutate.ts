@@ -1152,6 +1152,46 @@ const MUTATIONS: Mutation[] = [
     replace: 'keepCount',
     breaks: 'A negative keep count must keep nothing, not all but the last few',
   },
+  {
+    // AUD-1. Each of the four below breaks one half of the chain check. The ledger is the
+    // basis of every other claim in the register, so a rule here that nothing tests makes
+    // the whole of it decorative — the register says so in those words.
+    file: 'src/qe/ledger.ts',
+    find: 'if (parsed.hash !== recomputed) {',
+    replace: 'if (false) {',
+    breaks:
+      'An edited payload must be caught by the row carrying a hash its contents do not produce',
+  },
+  {
+    file: 'src/qe/ledger.ts',
+    find: 'if (parsed.prev !== expectedPrev) {',
+    replace: 'if (false) {',
+    breaks:
+      'An edit that repairs its own row hash must still be caught by the next row pointing at the old one',
+  },
+  {
+    file: 'src/qe/ledger.ts',
+    find: 'if (parsed.seq !== expectedSeq) {',
+    replace: 'if (false) {',
+    breaks: 'A row removed, reordered or inserted must be caught by the sequence it leaves behind',
+  },
+  {
+    // Without the sort, the same payload hashes two ways depending on the order its fields
+    // were assigned, and the check reports an edit that never happened. A false FAIL sends
+    // someone hunting nothing, which is worse than a false PASS here.
+    file: 'src/qe/ledger.ts',
+    find: '.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));',
+    replace: ';',
+    breaks: 'Two payloads differing only in key order must hash the same',
+  },
+  {
+    // scan-drift already draws this line with its exit 2: a file it could not read is never
+    // reported as a change it measured.
+    file: 'src/qe/ledger.ts',
+    find: "return { verdict: 'COULD NOT CHECK', because: `line ${i + 1} ${parsed}` };",
+    replace: "return { verdict: 'FAIL', row: i + 1, because: `line ${i + 1} ${parsed}` };",
+    breaks: 'A line that cannot be read must be COULD NOT CHECK, never tampering',
+  },
 ];
 
 /**

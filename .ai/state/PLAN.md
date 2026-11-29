@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `01f8d4f` — the commit this file was last checked against. A file cannot name
+Head is `962f275` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -1540,6 +1540,47 @@ unchanged and now also applies to statements about what cannot be done: run the 
 that would prove it can, and if there is none, name the check performed rather than the
 conclusion. "No key in my shell" and "no credentials" are different sentences. Trap recorded in
 `HANDOFF.md`.
+
+### `AUD-1` — a record whose earlier rows cannot be edited silently, 2026-11-29
+
+The first plank of the build order, and the first code of the accountable loop. `src/qe/ledger.ts`
+writes an append-only chain: each row carries `seq`, the hash of the row before it, and a hash
+over its own position and canonical payload. Editing a committed row breaks that row's own hash;
+repairing that breaks the next row's `prev`. `verifyChain` walks it and returns `PASS` with a row
+count, `FAIL` naming the row where the chain stops linking, or `COULD NOT CHECK` naming the line
+it could not read — the distinction `scan-drift`'s exit 2 already draws, kept because a file that
+could not be read is not a change that was measured.
+
+**Payload shape is deliberately excluded.** What a row claims is `LED-1` and `LED-2`, which come
+two steps later. Binding them together would have meant the chain could not be tested until the
+claim vocabulary existed, and the chain is what that vocabulary gets written into.
+
+**Sorted keys are a correctness rule, not tidiness.** `JSON.stringify` preserves insertion order,
+so without the recursive key sort the same payload hashes two ways depending on the order its
+fields were assigned, and the check reports an edit that never happened. A false `FAIL` here sends
+someone hunting a forgery that does not exist, which is worse than a false `PASS`.
+
+**`npm run check` caught five type errors the passing tests did not.** `tsx` does not typecheck,
+so sixteen green tests ran against code that `tsc` refused — unchecked index access under
+`noUncheckedIndexedAccess`, in both the module and its own test file. Recorded because it is the
+same shape as every other entry in the standing hazard below: the instrument that was consulted
+could not give the answer that was wanted from it.
+
+### What `AUD-1` does not yet do
+
+- **No run writes a ledger.** The writer and the check exist and are tested; nothing in
+  `src/cli/role.ts` calls them, so no run in this repository has produced a chained record. The
+  mechanism is built and the requirement is not met. Those are different sentences.
+- **A deliberate forgery is not detected.** A chain detects an edit that does not re-chain. An
+  actor that rewrites the whole file and recomputes every hash produces a chain that verifies,
+  because nothing here is anchored anywhere the actor cannot reach — and `file-guard.ts` already
+  records why "outside the run" is weaker than it sounds, since `Bash` is not a file tool and a
+  shell can leave the worktree. Closing it needs an append-only medium or a head hash held
+  outside. `NOT RUN`, not `PASS`.
+- **`AUD-2` is untouched.** An empty chain verifies as intact, which is correct and useless: a
+  ledger truncated to nothing passes this check. Making an absent or redirected record fail the
+  run is the next requirement in the precondition tier, and until it exists the quiet opt-out is
+  open.
 
 ### The flow page became a maintained artefact — 2026-11-29
 
