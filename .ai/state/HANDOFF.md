@@ -92,6 +92,15 @@ heuristics are separate tools that also support it. All are needed.
 
 ## Traps found the hard way
 
+- **A hook's `if` condition is not a reliable filter, and a blocking hook can lock out `Bash`.**
+  `if: "Bash(git commit*)"` on a `PreToolUse` `Bash` hook fired on a compound `cp`/`cmp`/`rm`
+  command with no git in it, reproducibly, while skipping plainer commands. Because the hook exits
+  2 when `npm run precommit` fails, and the specification was mid-edit, that refused every `Bash`
+  call. The way out is the `Edit` tool: the matcher is `Bash`, so file tools still work. Do not
+  reach for `.claude/settings.json` to switch the hook off — that is refused as undermining
+  oversight, and rightly. Put a hook's condition in the script it runs, where it can be
+  pipe-tested, not in the config field.
+
 Curated, not appended. Delete anything that stops being true.
 
 - **Never round-trip a tracked file through Python's text mode on this machine.**

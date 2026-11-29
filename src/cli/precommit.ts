@@ -7,6 +7,7 @@ import {
   obligationsFor,
   pathsNamedIn,
   planFreshness,
+  specFaults,
   uncataloguedSkills,
   undocumentedCommands,
 } from '../qe/housekeeping.js';
@@ -147,6 +148,36 @@ if (!planStatus.fresh) {
 }
 
 /**
+ * The specification-integrity check, gated rather than offered.
+ *
+ * Hand-typed three times across two sessions and wrong twice, once reporting no orphans at all
+ * while sixteen requirements had no build step. A check that has been wrong by hand twice
+ * belongs in code with tests behind it, and a check that only prints advice gets skipped --
+ * which is why its faults go through `fail` and take the exit code with them.
+ */
+const SPEC_DOCS = {
+  register: 'docs/requirements.md',
+  architecture: 'docs/accountable-loop.md',
+  page: 'docs/flow.html',
+} as const;
+
+const missingSpecDoc = Object.values(SPEC_DOCS).find((f) => !existsSync(f));
+if (missingSpecDoc !== undefined) {
+  // Never reported as a sound specification: a document it could not read is not one it checked.
+  fail(
+    'the specification could not be checked',
+    `${missingSpecDoc} is missing, so the three documents were not compared`,
+  );
+} else {
+  const faults = specFaults({
+    register: readFileSync(SPEC_DOCS.register, 'utf8'),
+    architecture: readFileSync(SPEC_DOCS.architecture, 'utf8'),
+    page: readFileSync(SPEC_DOCS.page, 'utf8'),
+  });
+  for (const fault of faults) fail('the specification does not hold together', fault);
+}
+
+/**
  * Commands deliberately absent from the README, each with a reason.
  *
  * The alternative to a list like this is a blanket rule, and a blanket rule here would
@@ -229,6 +260,7 @@ if (FAILURES.length > 0) {
   console.log('  ✓ every command named in a tracked .md exists');
   console.log('  ✓ every repo path named in a tracked .md exists');
   console.log('  ✓ every command and every skill is documented somewhere findable');
+  console.log('  ✓ every requirement id is defined once and has a build step');
   console.log(`  ✓ PLAN.md is current — ${planStatus.reason}\n`);
 }
 

@@ -270,8 +270,11 @@ const MUTATIONS: Mutation[] = [
     // Without the second condition, a code-only commit after a plan commit reads as
     // current, and the plan can lag the code indefinitely.
     file: 'src/qe/housekeeping.ts',
-    find: '  if (sameAsParent && planChangedInHead) {',
-    replace: '  if (sameAsParent) {',
+    // The anchor rotted: this line gained `&& !planChangedInWorkingTree` in a later session
+    // and nothing updated the mutation, so the rule has had an untested half since. Found by
+    // the sweep refusing to score a shrunken list rather than by anyone noticing.
+    find: '  if (sameAsParent && planChangedInHead && !planChangedInWorkingTree) {',
+    replace: '  if (sameAsParent && !planChangedInWorkingTree) {',
     breaks: 'A plan the latest commit did not update must not count as current',
   },
   {
@@ -1191,6 +1194,46 @@ const MUTATIONS: Mutation[] = [
     find: "return { verdict: 'COULD NOT CHECK', because: `line ${i + 1} ${parsed}` };",
     replace: "return { verdict: 'FAIL', row: i + 1, because: `line ${i + 1} ${parsed}` };",
     breaks: 'A line that cannot be read must be COULD NOT CHECK, never tampering',
+  },
+  {
+    // The specification-integrity gate. Its first hand-typed version searched the register for
+    // references, so definition lines matched themselves and it reported no orphans while
+    // sixteen existed. These three break each half of the replacement.
+    file: 'src/qe/housekeeping.ts',
+    find: 'if (!inArchitecture.has(id)) {',
+    replace: 'if (false) {',
+    breaks: 'A requirement defined but named by no build step must be reported as an orphan',
+  },
+  {
+    file: 'src/qe/housekeeping.ts',
+    find: 'if (seen.has(id)) faults.push(`${id} is defined more than once in the register`);',
+    replace: 'if (false) faults.push(`${id} is defined more than once in the register`);',
+    breaks: 'An id defined twice must be reported, because ids here are permanent',
+  },
+  {
+    // Two empty sets agree perfectly, which is how a check reports soundness it never
+    // established. The vacuous pass is the failure this whole function exists because of.
+    file: 'src/qe/housekeeping.ts',
+    find: "return ['no requirement ids found in the register — the check cannot say anything'];",
+    replace: 'return [];',
+    breaks: 'A register that parses to nothing must not be reported as a sound specification',
+  },
+  {
+    // The page is HTML, so the backticked pattern can never match there. That branch was dead
+    // when first written and a test is what found it.
+    file: 'src/qe/housekeeping.ts',
+    find: 'const BARE_REFERENCE = /\\b[A-Z]{2,5}-\\d+\\b/g;',
+    replace: 'const BARE_REFERENCE = /^never-matches$/g;',
+    breaks:
+      'A stale requirement id on the flow page must be reported, since that page is read by whoever can least check it',
+  },
+  {
+    // No script can run the self-audit, so the obligation is the whole mechanism.
+    file: 'src/qe/housekeeping.ts',
+    find: "'PLAN.md changed, so a batch is being presented -- has the honesty-check skill run ' +",
+    replace: "'' +",
+    breaks:
+      'A batch being presented must be asked whether the honesty-check skill has run against it',
   },
 ];
 

@@ -86,6 +86,19 @@ export interface Consequence {
  */
 export const CONSEQUENCES: Consequence[] = [
   {
+    // The arsenal item that already existed and went unused. Its own description says to run it
+    // after 3-5 items, before presenting a batch, at session boundaries, and whenever the human
+    // questions quality. On 2026-11-29 all four conditions fired and it was invoked zero times;
+    // run by hand afterwards it found a quadratic append in the new ledger that no gate had,
+    // plus two gaps carried across sessions. No script can run it, so this prints the trigger at
+    // the moment someone is already looking -- the same reason every other question here is
+    // printed rather than enforced.
+    touches: /^\.ai\/state\/PLAN\.md$/,
+    obligation:
+      'PLAN.md changed, so a batch is being presented -- has the honesty-check skill run ' +
+      'against it? Not after the next batch: now, while the work is still in front of you',
+  },
+  {
     touches: /^package\.json$/,
     obligation:
       'package.json changed — a new command belongs in the README Commands table and ' +
@@ -251,6 +264,139 @@ function sameCommit(a: string, b: string): boolean {
 }
 
 /** Items that apply to any change at all, however small. */
+/**
+ * The specification-integrity check: does every requirement id still have a home, and does
+ * every id anyone refers to still exist?
+ *
+ * Named rather than numbered, because "item 127" is an identifier only two people can decode.
+ * It lives here beside `planFreshness` and exits non-zero from `npm run precommit`, so it is a
+ * gate rather than advice — and advice with no gate gets skipped, which `HANDOFF.md` says and
+ * this session demonstrated by quoting rules while breaking them.
+ *
+ * **Why it is a script.** It was hand-typed three times across two sessions, and the first
+ * version was wrong in the worst available way: it searched the register for references, and the
+ * definition lines matched, so every id looked referenced and it reported no orphans at all.
+ * There were sixteen. A second hand-typed pass then produced a false positive by splitting on
+ * inline bold. A check that has been wrong twice by hand is the definition of one that must be
+ * written down and tested.
+ *
+ * **It takes the architecture as the source of references, not the register.** That is what
+ * kills the original bug by construction: `docs/accountable-loop.md` contains no definition
+ * lines, so there is nothing to strip and nothing that can accidentally match itself.
+ */
+export interface SpecSources {
+  /** `docs/requirements.md` — the only place an id is defined. */
+  register: string;
+  /** `docs/accountable-loop.md` — where every id must appear in a build step. */
+  architecture: string;
+  /** `docs/flow.html` — a readme for people. Ids here must exist; it need not name them all. */
+  page: string;
+}
+
+const DEFINITION = /^\*\*([A-Z]{2,5}-\d+) —/gm;
+const REFERENCE = /`([A-Z]{2,5}-\d+)`/g;
+/**
+ * On the page, ids are plain text inside markup rather than backticked, so `REFERENCE` can
+ * never match there. That branch was dead when written, and the test that asked it to find a
+ * stale id on the page is what exposed it. Checked against all three documents: this pattern
+ * produces no false matches — external catalogue references here are written `ISO 4217` and
+ * `RFC 9110`, with a space rather than a hyphen.
+ */
+const BARE_REFERENCE = /\b[A-Z]{2,5}-\d+\b/g;
+
+const RANGE = /`([A-Z]{2,5})-(\d+)`–`\1-(\d+)`/g;
+
+/** Ids defined in the register, in order, including any defined more than once. */
+function definedIds(register: string): string[] {
+  return [...register.matchAll(DEFINITION)].map((m) => m[1] ?? '');
+}
+
+/** Ids a document refers to, with `A-1`-`A-7` ranges expanded to every id they cover. */
+function referencedIds(text: string): Set<string> {
+  const found = new Set([...text.matchAll(REFERENCE)].map((m) => m[1] ?? ''));
+  for (const m of text.matchAll(RANGE)) {
+    const group = m[1] ?? '';
+    const low = Number(m[2]);
+    const high = Number(m[3]);
+    for (let n = low; n <= high; n++) found.add(`${group}-${n}`);
+  }
+  found.delete('');
+  return found;
+}
+
+/** The ids one passage names, used to hold the two precondition lists to each other. */
+function idsIn(text: string): Set<string> {
+  return new Set([...text.matchAll(REFERENCE)].map((m) => m[1] ?? ''));
+}
+
+function between(text: string, from: string, to: string): string {
+  const start = text.indexOf(from);
+  if (start === -1) return '';
+  const end = text.indexOf(to, start + from.length);
+  return text.slice(start, end === -1 ? undefined : end);
+}
+
+/**
+ * Every fault found, one sentence each, so a caller can print them and exit non-zero. An empty
+ * array means the three documents agree.
+ */
+export function specFaults(sources: SpecSources): string[] {
+  const faults: string[] = [];
+  const defined = definedIds(sources.register);
+
+  if (defined.length === 0) {
+    // A register that parses to nothing would otherwise report every other check as clean,
+    // which is the vacuous pass this whole function exists because of.
+    return ['no requirement ids found in the register — the check cannot say anything'];
+  }
+
+  const seen = new Set<string>();
+  for (const id of defined) {
+    if (seen.has(id)) faults.push(`${id} is defined more than once in the register`);
+    seen.add(id);
+  }
+
+  const inArchitecture = referencedIds(sources.architecture);
+  for (const id of seen) {
+    if (!inArchitecture.has(id)) {
+      faults.push(`${id} is defined but named by no build step — an aspiration, not a plan`);
+    }
+  }
+
+  for (const id of inArchitecture) {
+    if (!seen.has(id))
+      faults.push(`the architecture names ${id}, which the register does not define`);
+  }
+  for (const id of new Set(sources.page.match(BARE_REFERENCE) ?? [])) {
+    if (!seen.has(id)) faults.push(`the flow page names ${id}, which the register does not define`);
+  }
+
+  // The two precondition lists are written out separately in two documents, so they are the
+  // pair most likely to drift apart without either looking wrong on its own.
+  const registerTier = idsIn(
+    between(sources.register, '## Preconditions', '## The minimum viable loop'),
+  );
+  const architectureTier = idsIn(
+    between(sources.architecture, 'Step 0 is the precondition tier', 'It is not step 1'),
+  );
+  if (registerTier.size === 0 || architectureTier.size === 0) {
+    faults.push('one of the two precondition lists could not be found, so they were not compared');
+  } else {
+    for (const id of registerTier) {
+      if (!architectureTier.has(id)) {
+        faults.push(`${id} is a precondition in the register but not in the architecture's step 0`);
+      }
+    }
+    for (const id of architectureTier) {
+      if (!registerTier.has(id)) {
+        faults.push(`${id} is in the architecture's step 0 but not a precondition in the register`);
+      }
+    }
+  }
+
+  return faults;
+}
+
 export const ALWAYS = [
   'README — does the Status table still describe what is true, in both columns?',
   'PLAN.md — did anything move between Proven and Not proven?',
