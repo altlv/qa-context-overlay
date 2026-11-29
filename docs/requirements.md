@@ -21,6 +21,41 @@ and never deleted, because a reference to it must still land.
 
 Priority is the build order, not this file's sequence. Groups appear in dependency order.
 
+## The two principles underneath
+
+Groups accumulate; principles are what let a future proposal be judged rather than added.
+`HANDOFF.md` is explicit that a string of patches means a broken principle, so the groups below
+are only defensible if they reduce to something smaller. They reduce to two:
+
+1. **The system must not be able to lie to itself.** A claim is bound to evidence, evidence
+   cannot be edited by the thing it judges, a verdict cannot be represented unless it was
+   earned, and the instruments are themselves measured. `LED`, `AUD`, `VER`, `CAL`, `PIN`,
+   `DEL` and `CTX` are all this principle.
+2. **Authority is declared, narrow, and stoppable.** What an agent may do is written down before
+   it runs, enforced by what it holds rather than by what it was told, bounded in spend and
+   scope, and interruptible by a person at any moment. `ID`, `INJ`, `SEC`, `STOP`, `FAIL`,
+   `SUP`, `LAD` and `QUE` are all this one.
+
+A proposed requirement that serves neither is probably a preference. A failure that neither
+explains is the more interesting case, and means one of these two is incomplete.
+
+## How complete this register is
+
+It is not a survey of software risk, and reading it as one is the way it would mislead. Three
+sources only: failures this repository has actually had, recorded in `.ai/state/PLAN.md` and
+`OUTSOURCING-LESSONS.md`; two conference talks on AI discipline and the cost of review; and the
+classes catalogued in a developer-basics checklist that is not yet in this repository.
+
+So it covers what has already gone wrong here and what the industry has already named. It does
+**not** cover whatever is specific to a subject nobody has registered yet — and this repository
+has measured that gap: registering a second coder subject with a different test stack found four
+harness bugs on its first two runs, none of which was visible from the first subject. The
+equivalent for this register is that a requirement written from one subject's failures is a
+sample of one until a second subject disagrees with it.
+
+Where a figure or a claim here would need measuring, it is written as a target with a
+verification line rather than as a finding. Nothing in this file has been measured.
+
 ## Preconditions — not improvements
 
 Two tiers, and confusing them is how a safety requirement gets scheduled behind a feature. The
@@ -40,7 +75,7 @@ ledger the actor can rewrite supports none of them.
 
 ## The minimum viable loop
 
-Thirty-odd requirements is a programme, and a programme is the thing that never ships. These
+A register this size is a programme, and a programme is the thing that never ships. These
 seven are the loop: built alone, they close the join between claim and evidence and they ration
 a person's attention. Everything else in this file improves a loop that already works.
 
@@ -405,6 +440,19 @@ is a record of what was knowingly not decided.
 _Verified by:_ a test that a deferred item leaves the queue, writes a reason, and is
 distinguishable from an accepted one in the ratio computed by `RAT-1`.
 
+**QUE-6 — A decision taken in the queue is written back to the claim it was about.**
+Accept, change or defer becomes a row on that claim, carrying who decided, when, and on what
+evidence — and a `change` says what changed.
+_Prevents:_ a loop that never closes. Every other stage here feeds the next, and the queue was
+the one place where the output left the system: a person decided, and nothing recorded that the
+decision had happened or what it was about. The verdict stayed as the ladder had left it, so the
+same claim could arrive for judgement again, and no later reader could tell a judged claim from
+an unjudged one. Found by drawing the eight stages and looking for a loop that does not return —
+the discipline `HANDOFF.md` records from 2026-09-14, which has now found this class of fault
+three times.
+_Verified by:_ a test that a queue decision mutates the claim's verdict and author trail, and
+that a claim already decided is not re-queued unchanged.
+
 **QUE-3 — An urgent path exists that bypasses the limit, and its use is a ledger row.**
 _Prevents:_ the stop rule being removed the first time it blocks something that mattered. A
 control with no escape hatch is deleted rather than respected; one whose use is recorded survives.
@@ -638,6 +686,16 @@ _Prevents:_ authority being an emergent property of whatever was configured. Lea
 cannot be checked against an intention nobody wrote down.
 _Verified by:_ the preflight compares declared authority with granted tools and refuses a
 mismatch in either direction — a tool held but not declared is as much a fault as the reverse.
+
+**ID-3 — A run's charter is authored outside the run, and the run cannot edit it.**
+What must be true, and which claims the run is permitted to make, are written before it starts
+by something that is not the thing being judged.
+_Prevents:_ a charter that drifts into a description of whatever happened. Stage 1 of the loop
+assumed a charter exists and never said who writes it — a pointer nothing follows, which is the
+fault that drawing a flow is supposed to catch and which survived two passes here. A run that
+can rewrite its own acceptance criteria needs no other way to pass.
+_Verified by:_ the charter is read-only to the run's file tools, and a test asserts an attempted
+edit fails rather than being ignored.
 
 ---
 

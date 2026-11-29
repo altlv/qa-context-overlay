@@ -235,6 +235,23 @@ test.describe('obligations derived from the diff', () => {
     }
   });
 
+  test('should ask a specification change whether its ids still have a home', () => {
+    const obligations = obligationsFor(['docs/requirements.md']);
+    expect(
+      obligations.join(' '),
+      'a requirement with no build step is an aspiration, and the register has already shipped sixteen of them',
+    ).toContain('build step');
+  });
+
+  test('should ask every change what it assumes, because that is where the unknown ones hide', () => {
+    // The four coursera-rag bugs were each invisible until a second subject disagreed.
+    // No scanner finds an assumption nothing has contradicted yet, so it is asked rather than checked.
+    expect(
+      obligationsFor([]).join(' '),
+      'the assumption question must survive an empty change set — it is always relevant',
+    ).toContain('exercised that assumption');
+  });
+
   test('should give every consequence a document to go and look at', () => {
     // An obligation that names no file is a feeling, not an instruction.
     for (const rule of CONSEQUENCES) {

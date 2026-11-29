@@ -25,12 +25,15 @@ whole subject of this document.
 
 ## Two frames this is built on
 
-**The four pillars of discipline** — subdivisions, ranks, roads, expenditure — from
-`ATD2026_G.Petrova_Sun_Tzu`, with its two additions: accountability means every agent, system
-and decision has a name next to it, and anything kept must be maintained, because written
-information rots, systems drift silently and context changes.
+Both are credited in `docs/sources.md`, which is where attribution lives in this repository; what
+follows is what each contributes, not who said it.
 
-**The cost of review** — from `The Quality Cost of the AI Vampire` (D. Spiridonov, ATD 2026).
+**The four pillars of discipline** — subdivisions, ranks, roads, expenditure — with two
+additions: accountability means every agent, system and decision has a name next to it, and
+anything kept must be maintained, because written information rots, systems drift silently and
+context changes.
+
+**The cost of review.**
 Producing work and deciding about it are different kinds of work; AI surplus is spent on more
 output, so the number of decisions grows while the capacity to validate them stays flat. Its
 instruments are the decision quality ratio (decisions made ÷ decisions properly validated), a
@@ -53,7 +56,8 @@ is the roads pillar applied to the harness itself.
    claims the work will be _permitted_ to make and the evidence each would require. A charter
    with no acceptance evidence named is refused. This is the assumption check, moved before
    the work rather than after it: stating the user intent before reading the agent's conclusion
-   is worthless if it happens while the conclusion is on screen.
+   is worthless if it happens while the conclusion is on screen. **Authored outside the run and
+   read-only to it** — `ID-3`, which this stage needed from the start and did not say.
 2. **Bounded execution.** One agent, one bounded task, least privilege, contract-only
    communication, a budget. The harness enforces most of this today through `runAgent()`, the
    exploration policy and the `PreToolUse` guard.
@@ -70,9 +74,13 @@ is the roads pillar applied to the harness itself.
    from a completed check and vice versa — `OUTSOURCING-LESSONS.md` rule 7, promoted from a
    brief instruction to an architectural constraint, because both outsourced tasks violated it
    and both violations pointed the safe-looking way.
-7. **Judgement queue.** Only `NEEDS JUDGEMENT` reaches a person, with the question stated, the
+7. **Judgement queue, and the decision coming back.** Only `NEEDS JUDGEMENT` reaches a person, with the question stated, the
    evidence attached and what remains unknown named. The queue has a declared limit. When it
-   is full, the loop stops starting work rather than batching judgement deeper.
+   is full, the loop stops starting work rather than batching judgement deeper. **Accept,
+   change or defer is then written back onto the claim** (`QUE-6`): until it is, this stage is
+   where the loop leaks — a person decides and the system does not know it happened, so the
+   verdict stands as the ladder left it and the same claim can arrive again. Defer is a valid
+   answer and is recorded like the other two.
 8. **Calibration and drift.** A declared sample of every verdict the ladder produced at layers
    L2 and L3 is labelled by the layer above it, and the disagreement rate is recorded with its
    n. Each artefact carries an owner, a review rhythm and a baseline. A verifier whose measured
@@ -235,18 +243,21 @@ especially: the steps below are all claims about the ledger, and a ledger the ru
 supports none of them. All of step 0 is L0 except `STOP-1`, which needs a live run to be proven
 and is `NOT RUN` until it has one.
 
-| Step | Requirements             | Why here                                                                                                                                                                                                                                                      | Layer   |
-| ---- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 1    | `LED-1`–`LED-7`          | The ledger is the contract. Nothing else can be built against prose, and every later step reads it. `LED-6` is what keeps it cheap: derivable rows are read from artefacts, so the ledger's volume never lands on a frontier token                            | L0      |
-| 2    | `CTX-1`–`CTX-3`          | Context manifest per run. Until a run records what context it had, no comparison between runs means anything — and every figure in the plan is such a comparison                                                                                              | L0      |
-| 3    | `VER-1`–`VER-4`          | Verdict types and `NOT RUN` / `COULD NOT CHECK` as first-class outcomes, with the unreachability constraint. Cheap, and it closes the failure both outsourced tasks produced                                                                                  | L0      |
-| 4    | `GOLD-1`–`GOLD-3`        | The labelled fixture set, built from findings already in `sessions/` and `artifacts/`. It must exist before any verifier can be calibrated against it. Assembly is mechanical; **the labels are L4**, so cases whose label history already settled come first | L0 + L4 |
-| 5    | `LAD-1`–`LAD-5`          | The ladder's routing and authority rules, enforced in code rather than documented — including `LAD-5`, the recorded dispute path, without which `LAD-3` locks in a wrong script                                                                               | L0      |
-| 6    | `LOC-1`–`LOC-5`          | The local-model seam — a sibling of `runAgent`, single-shot, budgeted, never a replacement. PLAN item 9 is this seam; this is its first paying use                                                                                                            | L2      |
-| 7    | `CAL-1`–`CAL-4`, `LAD-6` | Calibration of the L2 verifiers against step 4's set, with an error budget and automatic demotion. `LAD-6` belongs here rather than at step 5: the escalation rate is what says whether a cheap layer saved anything                                          | L2/L3   |
-| 8    | `QUE-1`–`QUE-4`          | Judgement queue, its classes, its limit and the stop rule                                                                                                                                                                                                     | L0      |
-| 9    | `DRIFT-1`–`DRIFT-3`      | Owner, rhythm and baseline per artefact — generalised from the plan-freshness check that already exists                                                                                                                                                       | L0      |
-| 10   | `RAT-1`–`RAT-2`          | The decision quality ratio, last because it is a gauge over everything above and meaningless before them                                                                                                                                                      | L0      |
+| Step | Requirements                                           | Why here                                                                                                                                                                                                                                                                                                                                          | Layer   |
+| ---- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | `LED-1`–`LED-7`, `ID-3`                                | The ledger is the contract. Nothing else can be built against prose, and every later step reads it. `LED-6` is what keeps it cheap: derivable rows are read from artefacts, so the ledger's volume never lands on a frontier token. `ID-3` ships with the charter rather than after it: a charter the run can edit is not an acceptance criterion | L0      |
+| 2    | `CTX-1`–`CTX-3`                                        | Context manifest per run. Until a run records what context it had, no comparison between runs means anything — and every figure in the plan is such a comparison                                                                                                                                                                                  | L0      |
+| 3    | `VER-1`–`VER-4`                                        | Verdict types and `NOT RUN` / `COULD NOT CHECK` as first-class outcomes, with the unreachability constraint. Cheap, and it closes the failure both outsourced tasks produced                                                                                                                                                                      | L0      |
+| 4    | `GOLD-1`–`GOLD-3`                                      | The labelled fixture set, built from findings already in `sessions/` and `artifacts/`. It must exist before any verifier can be calibrated against it. Assembly is mechanical; **the labels are L4**, so cases whose label history already settled come first                                                                                     | L0 + L4 |
+| 5    | `LAD-1`–`LAD-5`                                        | The ladder's routing and authority rules, enforced in code rather than documented — including `LAD-5`, the recorded dispute path, without which `LAD-3` locks in a wrong script                                                                                                                                                                   | L0      |
+| 6    | `LOC-1`–`LOC-5`                                        | The local-model seam — a sibling of `runAgent`, single-shot, budgeted, never a replacement. PLAN item 9 is this seam; this is its first paying use                                                                                                                                                                                                | L2      |
+| 7    | `CAL-1`–`CAL-4`, `LAD-6`                               | Calibration of the L2 verifiers against step 4's set, with an error budget and automatic demotion. `LAD-6` belongs here rather than at step 5: the escalation rate is what says whether a cheap layer saved anything                                                                                                                              | L2/L3   |
+| 8    | `QUE-1`–`QUE-4`                                        | Judgement queue, its classes, its limit and the stop rule                                                                                                                                                                                                                                                                                         | L0      |
+| 9    | `DRIFT-1`–`DRIFT-3`                                    | Owner, rhythm and baseline per artefact — generalised from the plan-freshness check that already exists                                                                                                                                                                                                                                           | L0      |
+| 10   | `RAT-1`–`RAT-2`                                        | The decision quality ratio, last because it is a gauge over everything above and meaningless before them                                                                                                                                                                                                                                          | L0      |
+| 11   | `INJ-2`, `INJ-3`, `SUP-1`, `SUP-2`, `AUD-3`            | The rest of the trust boundary: inherited context checked before it is inlined, the injection corpus scored as a regression surface, external prompt text pinned and reviewed, and tool calls recorded beside the artefacts they produced. Step 0 stops the obvious case; this is the persistence case                                            | L0 + L1 |
+| 12   | `SEC-1`, `SEC-3`, `STOP-2`, `STOP-3`, `FAIL-2`, `ID-1` | Redaction before a model input, a replayed session treated as a credential, an interrupted run leaving explicit incompleteness, irreversible actions enumerated rather than name-matched, and an agent identity distinct from a person's. `SEC-3` and `ID-1` must land with PLAN item 7, not after it                                             | L0 + L1 |
+| 13   | `PIN-1`, `PIN-2`, `DEL-1`, `DEL-2`, `QUE-5`, `QUE-6`   | Version pinning that invalidates stale calibrations, claims that cross an agent boundary without being laundered, and the queue's two missing outcomes — defer, and the decision written back                                                                                                                                                     | L0      |
 
 Steps 1–5 and 8–10 are scripts. Only steps 6 and 7 need a model, and the model they need is
 local. That distribution is the cost argument: the accountable loop is mostly clerical, and the
@@ -303,11 +314,18 @@ validated" was left to be judged, which makes the ratio cost L4 attention in pro
 output it measures — the vampire again, wearing a metric. Fixed by defining validation
 mechanically: a non-L2 verdict with resolvable evidence attached.
 
-**Over-engineering — partly survived.** Thirty-odd requirements is a programme, and a programme
-is the thing that never ships. `docs/requirements.md` now names a seven-requirement minimum
-viable loop, all of it L0 scripts over artefacts that already exist, with everything else marked
-as improving a loop that already works. What remains unresolved is that this document is still
-long, and a long architecture is itself a maintenance liability by its own `DRIFT-1`.
+**Over-engineering — partly survived.** A register this size is a programme, and a programme is
+the thing that never ships. `docs/requirements.md` now names a minimum viable loop, all of it L0
+scripts over artefacts that already exist, with everything else marked as improving a loop that
+already works. What remains unresolved is that this document is still long, and a long
+architecture is itself a maintenance liability by its own `DRIFT-1`.
+
+**A count written into a durable file — not survived, caught later by the rule it broke.** The
+two paragraphs above said "thirty-odd requirements" while the register held sixty-four, because
+safety groups were added after the sentence was written. `CLAUDE.md` forbids inventory counts in
+documentation for exactly this reason and the prohibition was still fresh in the same session.
+Both are now phrased without a number, and `obligationsFor` asks about it on any change to
+either file. A rule known, agreed and written down does not enforce itself.
 
 **The threat model was wrong, and no attack in the list above found it.** Every attack recorded
 above probes whether the loop produces correct verdicts from an agent doing its best. None asked

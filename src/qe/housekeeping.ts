@@ -122,6 +122,15 @@ export const CONSEQUENCES: Consequence[] = [
       'a rule changed — does it have a mutation proving the test can fail, and does ' +
       'PLAN.md still describe it correctly under Proven or Not proven?',
   },
+  {
+    touches: /^docs\/(requirements|accountable-loop)\.md$/,
+    obligation:
+      'a specification changed — does every requirement id still appear in a build ' +
+      'step, do the precondition lists in docs/requirements.md and ' +
+      'docs/accountable-loop.md still name the same ids, and did a count get written ' +
+      'that will rot? The register said "thirty-odd requirements" while holding 64, ' +
+      'and sixteen ids had no build step at all',
+  },
 ];
 
 export interface PlanStamp {
@@ -244,6 +253,10 @@ export const ALWAYS = [
   'README — does the Status table still describe what is true, in both columns?',
   'PLAN.md — did anything move between Proven and Not proven?',
   'HANDOFF.md — did this work earn a trap, or make one stop being true?',
+  'Assumptions — what does this change assume about a subject, a model or an environment, ' +
+    'and has anything other than the one it was built against exercised that assumption? ' +
+    'Registering coursera-rag found four harness bugs by being the second test stack, ' +
+    'and none of the four was visible from the first.',
 ];
 
 export function obligationsFor(changed: string[]): string[] {
