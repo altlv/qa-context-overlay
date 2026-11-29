@@ -12,11 +12,42 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `5a5aad9` — the commit this file was last checked against. A file cannot name
+Head is `3d8e2ae` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
 **Every figure from a single run carries `n=1`.** The same role, charter and target has produced 0, 2, 4, 5, 9, 12 and 13 state-changing actions across seven runs, so a difference smaller than that is not a result. Two numbers compared across one run each are two samples; they are written that way or not written. Rule 1b in `CLAUDE.md`. This is retrospective as well as prospective: the rows below that quote run figures have been marked, and item 87 is the reason the rule exists — its comparison was filed as a finding and the next pair of runs reversed it.
+
+**The accountable loop has a specification and no implementation.** `docs/accountable-loop.md`
+and `docs/requirements.md` were added on 2026-11-29: the architecture of a loop that binds every
+claim to the artefact earning it, a checkpoint ladder routing each question to the cheapest layer
+that can settle it, and a register of requirements with permanent ids referenced from the build
+order and from commit messages. **Nothing in either file is built.** Both say so in their own
+opening lines, and a requirement is met only when the command in its verification line prints a
+result — so neither file may be read as status, and this paragraph is the only place that is
+allowed to say where the work stands. The register names a minimum viable loop made entirely of
+scripts over artefacts this harness already writes; the only steps needing a model need a local
+one. The claim it adds here is worth re-reading before the next instrument is built: **no
+checkpoint in this repository is itself measured**, and the gate, the surface classifier and the
+poison-validity classifier have each been wrong — the last of them reporting INVALID twice on a
+poison that was red for exactly the right reason.
+
+**Two gaps the register opened are older and larger than the register, and neither is a loop
+problem.** First, **nothing here treats observed content as untrusted**. A search of `src/` and
+`docs/` for prompt injection returns only SQL injection as a test value and dependency injection
+in a survey verdict, while roles read page text, the accessibility tree, announcements, network
+bodies and frame contents into the model's context against subjects nobody here controls,
+`juice-shop` deliberately among them. The persistence half is this repository's own design: a
+sentence that reaches a scan, a session note or a findings summary is inherited by every later
+run, so one exposure becomes standing influence. What a role here does with an injected
+instruction is **unknown in either direction** — no fixture page carrying one has ever been run,
+so this is `NOT RUN`, not a weakness measured and accepted. Second, **the only thing that can
+stop a run is the run exceeding a number**: `Budget` holds the `AbortController` and aborts on
+its own limits, `client.ts` checks the signal, and nothing outside the budget triggers it. A stop
+that fires only on spend is a bill limit. Both are in the register's precondition tier —
+`INJ-1`, `AUD-1`, `AUD-2`, `SEC-2`, `STOP-1`, `FAIL-1`, `ID-2` — which is listed separately from
+the loop because a safety requirement scheduled behind a feature is how it stops being a
+requirement.
 
 **A second coder subject exists, and finding it four harness bugs was the point.**
 `coursera-rag` is registered: an Express/RAG service whose suite runs under **vitest**,
