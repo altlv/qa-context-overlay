@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `fca0760` — the commit this file was last checked against. A file cannot name
+Head is `ffcae69` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -1599,6 +1599,121 @@ so sixteen green tests ran against code that `tsc` refused — unchecked index a
 same shape as every other entry in the standing hazard below: the instrument that was consulted
 could not give the answer that was wanted from it.
 
+### Test-first stopped using the commit's shape as evidence — 2026-12-01
+
+The gate adopted on 2026-11-30 refused a batch in which a newly added test passed while source
+changed, and asked for two commits: the failing test, then the code. **The user asked why the
+commit's shape was being treated as a marker for the change, and the answer is that it should not
+have been.** A commit's shape is chosen _after_ the work. Any finished batch — code written first,
+tests written after — can be sliced into a tests commit and a code commit, and checking out the
+first shows red every time. Such a history is reproducible from work done in exactly the wrong
+order, so it was evidence about the slicing, not about the work. Worse, the shape it demanded was
+never checked for the property it stood in for: two commits satisfied the gate whether or not the
+test could fail at all.
+
+**What replaced it.** `npm run precommit` creates a detached worktree at `HEAD`, links the runner
+in, and runs each added test file **separately** against a tree without the batch's changes. A file
+that passes while source changed refuses the batch. A file whose subject is absent there is settled
+without a run, because it cannot load — the strongest red bar available. Probed before it was
+built: 594ms of setup and a 2.6s run, 3.2s for one file. The whole housekeeping pass measured
+**8.8s** for a five-file batch. `src/quality/tdd-gate.ts` holds the verdict, `src/quality/red-bar.ts`
+the reading, `src/quality/red-bar-run.ts` the probe.
+
+**The opt-out was deleted the day before, and it was not load-bearing.** The declared exemption
+file existed because the gate refused a test arriving green with no source change — a backfill onto
+code that already works. That case cannot be a test-first violation: the batch holds no
+implementation the test could have been written after. Deciding it on its own terms removed the
+exemption's only legitimate job. What the list also did, unable to tell the two cases apart, was
+excuse the case the gate exists for, by editing a file the refusal itself named.
+
+**Two faults in the new check, both found by it reporting them about its own test file, and both of
+the standing shape — the instrument could not give the answer wanted from it.** It reused the repo
+map's specifier extractor, which reads raw text on purpose, so import-shaped text held as fixture
+data was read as a real import and it announced a red bar for modules that will never exist. And it
+returned at the first file whose subject was absent, leaving **two of five** added tests unprobed —
+both spawn a CLI rather than importing it, so every import they named already resolved, and one
+file's red bar was passing the whole batch. `red` is the outcome that lets a commit through, so each
+loose reading failed in the direction of passing.
+
+**What it still does not measure, and no artefact in the tree can.** Nothing records _when_ a test
+was written. A PASS means "this test needs this change", never "this test came first". Ordering
+binds where the work happens — a precondition in a coding role's setup — and `src/qe/run-gate.ts`
+has twelve steps, none about test-first; its first step is `changed test passes`, which verifies
+green and never red. **No coding role is bound by any of this.** That is the open piece.
+
+### The import map could not see a wrapped import — 2026-12-01
+
+Every pattern in `src/quality/repomap.ts` bounded its clause with a class that cannot cross a
+newline, so a named import wrapped by the formatter — the commonest shape in this repository — was
+invisible. It reported **66 of 131** source files as imported by some test; the figure is **84**.
+`src/qe/ledger.ts`, `run-gate.ts`, `readiness.ts`, `models.ts` and `assertion-floor.ts` were listed
+as having no test while each has a dedicated test file importing it.
+
+Not cosmetic: `mutate --changed` selects a mutation when its covering _test_ changes, and an empty
+covering set made that impossible for **66 of 191** mutations — now 22. The fix widens the clause to
+a character class of what an import clause can hold, rather than "anything but a semicolon", which
+would cross a string literal and read the word `from` in ordinary prose as an import.
+
+**And the map was not what made the sweep slow.** `suitePasses` in `src/cli/mutate.ts` takes a
+`specs` parameter and the per-mutation call passes nothing, so every mutation runs all three
+projects regardless. The projection of 13.5s down to 3.5s was built on that wrong assumption and is
+withdrawn — the fifth failed prediction about this sweep in two days, and the first caught by
+reading the code rather than by spending another eight minutes measuring.
+
+### The mutation default inverted, and hop depth was measured — 2026-12-01
+
+Of 191 mutations, **39** target files changed that day and **152** target files last changed between
+9 September and 10 October, with no November activity at all. Four fifths of a 35-45 minute sweep
+was re-proving that frozen tooling is still covered. So the touched reach is now the default and
+`--all` asks for the whole set; both flags together is refused rather than resolved.
+
+**Hop depth, measured as a static graph walk — deterministic, so the `n=1` rule does not apply to
+these figures.** Walking imports freely in both directions, a single changed file selects a mean of
+3.3 mutations at depth 0, 12.9 at depth 1, **53.7 at depth 2** and 103.3 at depth 3; only 24 of 57
+files stay under 40 mutations at depth 2, against 56 of 57 at depth 1. That looks like two hops
+being unaffordable, and it is the wrong reading. Splitting the direction — _up_ to the consumers of
+the changed output, _down_ to its dependencies, **never changing direction mid-path** — gives a mean
+of 16.2 at up 2 / down 1 and 19.2 at up 2 / down 2. **The explosion was the zig-zag, not the
+distance:** each direction change fans out through a hub. Two hops costs about three extra mutations
+over one, roughly 45 seconds, and biases toward the direction risk actually travels. Measured, not
+implemented; `src/quality/mutation-selection.ts` states the gap.
+
+A change in a hub is not scopeable at any depth — `src/cli/role.ts` reaches 126 of 191,
+`src/qe/observer.ts` 114, `src/qe/test-ideas.ts` 107 — so a cap that _reports_ when it bound is the
+honest handling, rather than presenting a half-sweep as a narrow scope.
+
+### The pre-commit hook blocked ordinary work twice, for two different reasons — 2026-12-01
+
+The first filter matched the tool's name as a bare substring, so an ordinary English word containing
+those three letters, followed by the word for landing work, tripped it. Narrowing that left two
+independent questions — is the name a command word, and does the other word appear anywhere — and
+the payload carries a human-readable description beside the command, so a read-only history query
+whose description mentioned landing work satisfied both. It blocked such a query twice in one turn,
+and the second time it blocked the measurement of the defect itself. The rule is now positional: the
+word must be the subcommand, with only option-shaped tokens allowed before it.
+
+**Why a wrong answer here is expensive rather than annoying.** A gated payload runs the whole
+housekeeping pass, which can fail for reasons that have nothing to do with the command. A false
+positive is not twenty wasted seconds, it is a hard block on unrelated work with a reason pointing
+somewhere else entirely. The classifier lives in its own script for the same reason it was wrong for
+a day: inside the gate it could not be exercised without running the whole pass against the live
+tree.
+
+### What the test inventory showed — 2026-12-01
+
+Asked for the exact list of what runs and what is mutated, because committing without it is
+theatrics. **107 test files, 1370 tests** in the harness; the app subjects contribute **5 files and
+28 tests**, and the sweep's project filter excludes them entirely. Run one file at a time the whole
+set costs **7.9 minutes** against **74 seconds** for the three projects together, and the unit
+distribution — min 3148ms, median 3584ms, max 7220ms — is almost entirely Playwright boot, so a
+file-at-a-time run is a diagnostic and would be a poor routine.
+
+**Only 9 of the 68 defined requirement ids are named by any test**, two of those only because of
+that day's work, and three further id-shaped strings in the suite are not requirements at all. The
+register and the suite are effectively two unconnected documents, and `npm run mutate -- --coverage`
+says 0 of 189 mutations trace to a requirement id. That is the join that would make "impacted logic"
+a computation rather than an import walk.
+
 ### A run writes its own record — 2026-11-30
 
 The first time anything in this repository has produced a record a check can accept.
@@ -1643,6 +1758,119 @@ than taken from the run, and read-only is exercised through the refusal rather t
 file permissions. Appending is still quadratic — every `note` re-reads and re-verifies the whole
 chain — which is fine at a handful of rows per run and is the next thing to bite if rows per run
 grows.
+
+### "Touched" became one hop, and a verification set that ends in a sentence — 2026-11-30
+
+**One hop.** `--changed` meant the files the working tree reports as changed, and that is not what
+a change touches: the logic around a changed unit — what hands it input, what consumes its output
+— can break while the unit's own file still passes. `repomap.ts` had computed the hop for
+`npm run survey` since it was written and nothing joined the two. `src/quality/touched.ts` is now
+the single definition, used by `mutate --changed` and by the new command.
+
+Measured on the batch that built it: 4 changed files pulled in **3 neighbours**, and the hop
+selected a mutation the old scope would have skipped. Changed and neighbouring files are counted
+and listed **apart**, because a rule held on a caller is a real check and is _not_ evidence about
+the change — folding them together would be the mislabelling `mutation-scope.ts` exists for. The
+scoped summary line said "across the files you changed" after the widening, which was that same
+defect in the one sentence a reader keeps; caught before it shipped.
+
+**`npm run verify`** — smoke (the `unit` project) plus the integration and harness specs that
+import something in scope. It ends in `VERIFY: PASS` / `FAIL` / `COULD NOT CHECK`, names what it
+did **not** run, and lists files in scope that no test imports. `--dry-run` prints the selection.
+
+**Weak coverage got its own word.** The first version reported `src/cli/mutate.ts` as covered by
+nothing, while `cli.int.test.ts` exercises it by **spawning** it. Import edges cannot see that, and
+the map already kept `mentionedBy` separately. Calling such a file uncovered sends somebody to
+duplicate a test that exists, so `weak` is reported apart from `unspoken`.
+
+**The fault this introduced, and it was a real one.** `precommit.int.test.ts` asserts the gate
+passes on the tree as it stands — a question about documentation drift. The test-first gate answers
+a different one, is this tree ready to hand over, and it rightly refuses a tree mid-cycle with the
+test written and the implementation beside it. Coupling them turned **the whole suite red during
+the ordinary loop the gate exists to encourage**, which is worse than the drift it catches. The
+canary now passes `--no-test-first`; the gate's own rules stay covered by its unit tests and four
+mutations, and the hook passes no arguments so the path that gates a handover always runs it.
+
+**The root cause of three misreadings, one cause.** Piping a command to `tail` reports the pipe's
+status, not the command's. It produced two "suite green" reports that were red (4 failed, then 1
+failed) and one "sweep passed" that had refused to start. The explanation written into `51c6fbd` is
+therefore **wrong**: it blamed `npm test` covering fewer projects than the sweep, when `npm test`
+is bare `playwright test` and covers _more_. Corrected here because the message cannot be. The
+durable fix is the new command ending in a sentence — a result recoverable only from an exit code
+will be misread again.
+
+**Two fragilities found by hitting them.** A sweep cannot tolerate **any** untracked file in the
+repository, because the canary above inspects the live tree; a log written beside the source turned
+the baseline red twice. And the filter in `.claude/hooks/precommit-gate.sh` matches the
+version-control command name as a bare **substring**, so an ordinary English word containing those
+three letters — the adverb meaning "rightly" — paired with the word for landing work trips the
+handover gate. It blocked three unrelated commands today and forced this entry to be written
+through the file tools. Neither is fixed. The second is the next piece.
+
+**Parallelism, measured where it could be.** `fullyParallel` is on and `workers` is unset, so
+Playwright already takes about half of the 8 logical cores during every suite run inside a sweep.
+Sharding across worktrees would therefore buy **roughly 2×, not 4×** — and that is an estimate with
+**n=0**, since nobody has sampled idle cores during a sweep. The larger prize is not threads: the
+sweep runs all three projects for each of 191 mutations when only the specs covering the mutated
+file can catch it, which `testsFor` now computes. Scoping fails in the safe direction — fewer specs
+can only make a mutation _less_ likely to be caught, so the error is a false survivor you
+investigate, never a false pass.
+
+### The pre-push hour, measured — and four optimisations that did nothing — 2026-11-30
+
+The complaint was that a pre-push gate approaching an hour on a repository this size is policy
+rather than value. It was right, and nothing in the repository could say where the time went.
+
+**What was measured, in order.**
+
+| what                                                           | wall                 |
+| -------------------------------------------------------------- | -------------------- |
+| `unit` project                                                 | 13.9s for 1176 tests |
+| `integration` project                                          | 49.7s for 110 tests  |
+| `harness` project                                              | 10.6s for 87 tests   |
+| one invocation, three projects, naming a single spec file      | **2.5s**             |
+| `--shard 1/8` — 24 mutations, all projects                     | **493s, 20.5s each** |
+| the same shard, scoped to the specs importing the mutated file | 503s                 |
+| the same, with the project filter restored                     | 510s                 |
+| the same, trying the `tests/unit/` specs first                 | 517s                 |
+
+**Four attempts, no gain.** Every variant landed within 5% of the first. The comment in
+`suitePasses` that claimed **3.3s** per mutation and "almost entirely fixed process startup" came
+from a single sample and had misled this session into two more theories of its own — first
+retracting a sound proposal because the comment said it was worth 4%, then re-proposing it on the
+strength of the 20.5s figure. `n=1` is not a measurement. That is rule 1b, and this is what it
+cost.
+
+**Where the time actually goes, once the sweep was instrumented.** Mean **13.5s** per mutation over
+a 12-mutation shard, plus a **65s** baseline — and one rule at **77.3s**, a selector rule only the
+browser-backed project can kill. `--max-failures=1` stops at the first failure, but _reaching_ it
+means running much of 1370 tests. So the cost is neither startup nor breadth of projects; it is
+distance to the failing test, which no selection rule at the file level can shorten.
+
+**The conclusion is arithmetic, so it is policy.** 191 × ~11s + 65s is **35-45 minutes**. A full
+sweep is therefore periodic or on demand, never per-push. Before a push: `npm test` and
+`npm run mutate -- --changed`. `--shard k/n` divides a full sweep across worktrees for when it is
+wanted sooner; a shard's fraction prints as explicitly **not** the mutation score.
+
+**`--changed` became correct, not merely narrow.** It now re-runs a mutation whose covering
+**test** changed as well as one whose source did. Weakening an assertion stops a rule being
+covered while no source file moves — the one case where the scoped gate was wrong rather than
+small, and the case most likely to arise, since editing tests is when a suite's sensitivity
+changes.
+
+**Smoke, on measurement.** The `unit` project: 13.9s, 1176 tests, no file flagged slow, no server
+and no browser. `integration` at 49.7s for 110 tests and `harness` needing a browser are both out.
+
+**The hook filter is fixed and now has tests.** It matched the tool name as a bare substring, so an
+ordinary word containing those three letters tripped it. The classifier moved to
+`.claude/hooks/commit-filter.sh` with seventeen cases pinning **both** answers — narrowing a filter
+can fail open, where the old one failed safe, so every form the previous version claimed to catch
+is pinned.
+
+**One self-inflicted scare worth recording.** A throwaway script to inspect covering sets did
+`await import('./src/cli/mutate.ts')`, which **executes the sweep** — it began rewriting source
+files in a tree holding a batch of uncommitted work. Stopped, and verified no file was left
+mutated. Importing a CLI module runs it; there is no safe way to introspect one that way.
 
 ### Test-first became mechanical, and the mutation set started declaring its author — 2026-11-30
 

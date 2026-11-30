@@ -15,6 +15,7 @@ const base: MutationScopeInput = {
   selectedCount: 10,
   totalCount: 160,
   touchedFiles: ['src/file1.ts', 'src/file2.ts'],
+  neighbourFiles: [],
   coveredFiles: ['src/file1.ts', 'src/file2.ts'],
 };
 
@@ -35,6 +36,7 @@ test.describe('describeScope', () => {
       selectedCount: 0,
       totalCount: 160,
       touchedFiles: [],
+      neighbourFiles: [],
       coveredFiles: [],
     });
 
@@ -87,5 +89,81 @@ test.describe('describeScope', () => {
     );
     expect(result.message, 'and named, so the gap is actionable').toContain('- src/file2.ts');
     expect(result.message).toContain('- src/file3.ts');
+  });
+});
+
+test.describe('one hop out — the callers and callees a change reaches', () => {
+  /**
+   * **Why the scope widened.** "Touched" meant the files the working tree reports as changed, and
+   * that is not what a change touches. The logic around a changed unit — what hands it input and
+   * what consumes its output — can break while the unit's own file still passes, so the gate was
+   * narrower than the rule it was standing in for. `repomap.ts` already computed the one hop and
+   * nothing joined the two.
+   *
+   * **Why the two groups must stay labelled apart.** This module exists because a count was once
+   * printed under the label of a different input. Folding neighbours into "files you changed"
+   * would be that same defect: a reader checking whether their change is covered would be shown a
+   * number that cannot tell them. One hop also only widens what gets *checked* — it never makes a
+   * neighbour's mutation into evidence about the change itself.
+   */
+  test('should name the neighbours under their own label, never as files you changed', () => {
+    const result = describeScope({
+      selectedCount: 3,
+      totalCount: 191,
+      touchedFiles: ['src/a.ts'],
+      neighbourFiles: ['src/b.ts', 'src/c.ts'],
+      coveredFiles: ['src/a.ts', 'src/b.ts'],
+    });
+
+    expect(result.decision).toEqual({ kind: 'proceed' });
+    expect(
+      result.message,
+      'the changed count must be of changed files alone, or widening the scope quietly inflates it',
+    ).toContain('1 of the 1 file(s) you changed');
+    expect(
+      result.message,
+      'a reader must be able to tell which files were pulled in by the hop rather than edited',
+    ).toContain('that call them or that they call');
+  });
+
+  test('should not let a covered neighbour hide an unchecked change', () => {
+    const result = describeScope({
+      selectedCount: 2,
+      totalCount: 191,
+      touchedFiles: ['src/a.ts'],
+      neighbourFiles: ['src/b.ts'],
+      coveredFiles: ['src/b.ts'],
+    });
+
+    expect(result.decision, 'something was measured, so this is not could-not-check').toEqual({
+      kind: 'proceed',
+    });
+    expect(
+      result.message,
+      'nothing declares a rule for the file that actually changed, and that must be said out loud',
+    ).toContain('0 of the 1 file(s) you changed');
+    expect(result.message, 'and the file must be named, or the gap is not actionable').toContain(
+      '- src/a.ts',
+    );
+  });
+
+  test('should name both groups when nothing was selected at all', () => {
+    const result = describeScope({
+      selectedCount: 0,
+      totalCount: 191,
+      touchedFiles: ['src/a.ts'],
+      neighbourFiles: ['src/b.ts'],
+      coveredFiles: [],
+    });
+
+    expect(result.decision).toEqual({
+      kind: 'could-not-check',
+      reason: 'no-mutation-covers-the-changes',
+      exitCode: 2,
+    });
+    expect(
+      result.message,
+      'the hop was searched too, so a reader knows the gap is wider than their own edit',
+    ).toContain('src/b.ts');
   });
 });

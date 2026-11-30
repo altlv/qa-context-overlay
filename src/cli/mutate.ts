@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { describeScope } from '../quality/mutation-scope.js';
+import { mutationsToRun, parseShard, sweepScope } from '../quality/mutation-selection.js';
+import { harnessMap, oneHop } from '../quality/touched.js';
 import { describeProvenance, tallyProvenance } from '../quality/mutation-provenance.js';
 import { PLAYWRIGHT_CLI } from '../tool-paths.js';
 import { promisify } from 'node:util';
@@ -38,9 +40,22 @@ const PROJECTS = ['--project=unit', '--project=integration', '--project=harness'
  * fired casually mid-edit the same day, which corrupted its own results and left a
  * mutation stranded in a source file.
  *
- * So: **full sweep when a capability lands and before a push; `--changed` while
- * editing.** Nothing else may touch the tree during a full run — it rewrites source
- * files in place, and a suite running against a half-edited tree measures neither.
+ * **The policy, revised 2026-11-30 after measuring it.** A full sweep is **35-45 minutes**: 191
+ * mutations at a measured mean of 13.5s, plus a 65s baseline. That is not a pre-push cost on a
+ * repository this size, and four attempts to narrow it — naming covering specs, restoring the
+ * project filter, trying the cheap specs first — all came back within 5% of 493s. The time goes on
+ * *reaching* the failing test across 1370 tests, not on starting up.
+ *
+ * So **the touched reach is the default and the full sweep is `--all`**, inverted 2026-11-30.
+ * The narrow run is correct and not merely narrow: it re-runs a rule whose covering test changed
+ * as well as one whose source changed. And the sweep had little left to tell us — of these 191
+ * mutations, 39 target files changed that day while 152 target files last changed between 9
+ * September and 10 October, seven to eleven weeks earlier, with no November activity at all. Four
+ * fifths of a 35-45 minute sweep was re-proving that frozen tooling is still covered. **A full
+ * sweep is periodic or on demand**, and `--shard k/n` divides it across worktrees when it is
+ * wanted sooner.
+ * Nothing else may touch the tree during a full run — it rewrites source files in place, and a
+ * suite running against a half-edited tree measures neither.
  */
 interface Mutation {
   file: string;
@@ -1537,20 +1552,6 @@ const MUTATIONS: Mutation[] = [
     breaks: 'An added test nothing ran must be COULD NOT CHECK, never a pass',
   },
   {
-    file: 'src/quality/tdd-gate.ts',
-    find: "      .filter((exemption) => exemption.reason.trim() !== '')",
-    replace: '      .filter(() => true)',
-    source: 'Claude Opus 5 (the test-first rule, 2026-11-30)',
-    breaks: 'A blank exemption reason must not excuse a test, or the opt-out is silent again',
-  },
-  {
-    file: 'src/quality/tdd-gate.ts',
-    find: "    return typeof path === 'string' && typeof reason === 'string' && reason.trim() !== '';",
-    replace: "    return typeof path === 'string';",
-    source: 'Claude Opus 5 (the test-first rule, 2026-11-30)',
-    breaks: 'An exemption entry declaring no reason must not parse as an exemption',
-  },
-  {
     file: 'src/quality/mutation-provenance.ts',
     find: "    if (source.trim() === '') tally.missing += 1;",
     replace: "    if (source === '') tally.missing += 1;",
@@ -1638,18 +1639,68 @@ if (process.argv.includes('--coverage')) {
   process.exit(0);
 }
 
-const scoped = process.argv.includes('--changed');
+/**
+ * The touched reach is what a run attempts unless `--all` asks for the whole set.
+ *
+ * The reasoning, and the figures behind it, are in `sweepScope`. The short version: 152 of
+ * these 191 mutations guard files that had not changed in seven to eleven weeks, so the full
+ * sweep was mostly paying to re-prove frozen tooling.
+ */
+const requestedScope = sweepScope(process.argv);
+if ('error' in requestedScope) {
+  console.error(requestedScope.error);
+  process.exit(2);
+}
+const scoped = requestedScope.kind === 'changed';
+
+/**
+ * `--shard k/n` runs every nth mutation, so several processes can divide a sweep.
+ *
+ * It exists because the cost is startup, not test execution: 1.85s of boot per mutation, measured
+ * 2026-11-30, against 3.3s for a whole caught mutation. Startup is largely single-threaded, so
+ * overlapping it is the one lever that touches the six minutes of boot a full sweep spends.
+ *
+ * A shard rewrites source in place exactly as a full run does, so two shards must not share a
+ * working tree — run each in its own worktree.
+ */
+const shardArgument = process.argv.includes('--shard')
+  ? (process.argv[process.argv.indexOf('--shard') + 1] ?? '')
+  : null;
+const shard = parseShard(shardArgument);
+if ('error' in shard) {
+  console.error(shard.error);
+  process.exit(2);
+}
+
 let selected = MUTATIONS;
 
 if (scoped) {
   const touched = await changedFiles();
-  selected = MUTATIONS.filter((mutation) => touched.includes(mutation.file));
+  const map = await harnessMap();
+  const neighbours = oneHop(map, touched);
+  const inScope = [...touched, ...neighbours];
+
+  /**
+   * Tests count as a reason to re-run, which `--changed` used not to notice.
+   *
+   * A mutation's outcome changes when the test that catches it changes — weaken an assertion and
+   * the rule quietly stops being covered while no source file moves. The old scope saw nothing,
+   * which made it wrong rather than merely narrow, in precisely the situation where a suite's
+   * sensitivity is most likely to have changed.
+   */
+  const changedTests = touched.filter((path) => path.startsWith('tests/') && path.endsWith('.ts'));
+  const covering = new Map(map.files.map((file) => [file.path, file.testedBy]));
+  selected = mutationsToRun(MUTATIONS, inScope, changedTests, covering).map(
+    (index) => MUTATIONS[index] as Mutation,
+  );
+
   const coveredFiles = [...new Set(selected.map((mutation) => mutation.file))];
 
   const { decision, message } = describeScope({
     selectedCount: selected.length,
     totalCount: MUTATIONS.length,
     touchedFiles: touched,
+    neighbourFiles: neighbours,
     coveredFiles,
   });
 
@@ -1659,6 +1710,13 @@ if (scoped) {
   if (decision.kind === 'could-not-check') process.exit(decision.exitCode);
   console.log('');
 }
+
+const attempted = selected.filter((_, index) => shard.take(index));
+if (attempted.length !== selected.length) {
+  console.log(`Running ${shard.label}: ${attempted.length} of ${selected.length} selected.
+`);
+}
+selected = attempted;
 
 const PLAYWRIGHT = PLAYWRIGHT_CLI;
 
@@ -1671,35 +1729,56 @@ const PLAYWRIGHT = PLAYWRIGHT_CLI;
  * reporting a perfect score having tested nothing. This exact thing happened when
  * the runner was invoked through the `npx` shim, which fails with EINVAL on Windows.
  */
-async function suitePasses(stopAtFirstFailure: boolean): Promise<boolean> {
+async function suitePasses(
+  stopAtFirstFailure: boolean,
+  specs: readonly string[] = [],
+): Promise<boolean> {
   try {
     await run(
       process.execPath,
       [
         PLAYWRIGHT,
         'test',
+        // The project filter stays on even for a scoped run. Dropping it made every project
+        // eligible, including the app subjects whose config starts web servers, and a measured
+        // shard came back 503s against 493s — the saving swallowed by server boot. Every spec a
+        // covering set can name lives in one of these three projects, so the filter costs nothing
+        // and the `no tests found` guard below catches it if that ever stops being true.
         ...PROJECTS,
         '--reporter=dot',
-        // A mutation is caught the moment one test fails; the remaining several
-        // hundred tell us nothing. Measured on a real mutation: 10.1s to run the
-        // suite out, 3.3s to stop at the first failure. Across the whole list that
-        // is ten minutes down to three and a half.
+        // A mutation is caught the moment one test fails; the remaining several hundred tell us
+        // nothing. Not used for the baseline, where the question is the opposite one — is
+        // *everything* green — and stopping early would answer it dishonestly.
         //
-        // Not used for the baseline, where the question is the opposite one - is
-        // *everything* green - and stopping early would answer it dishonestly.
+        // **The figures that used to sit here were wrong, and they misled a later session.** They
+        // claimed 3.3s per caught mutation and that scoping to the project which can kill it was
+        // worth 4%, "almost entirely fixed process startup". Both came from one mutation. Measured
+        // properly on 2026-11-30 over a whole shard — 24 mutations, `--shard 1/8` — the cost was
+        // **493s, or 20.5s each**, which puts a full sweep near 65 minutes. `--max-failures=1`
+        // stops at the first failure, but *reaching* it means running most of a 50s project, so
+        // the early exit saves far less than it appears to.
         //
-        // Scoping each mutation to the project that can kill it was measured too,
-        // and dropped: 3297ms against 3154ms, a 4% gain for a per-mutation
-        // declaration that can be silently wrong. What is left is almost entirely
-        // fixed process startup, roughly 3s of Playwright and tsx boot paid once
-        // per mutation.
+        // Hence the scoped path above. n=1 is not a measurement; that is rule 1b, and this comment
+        // is what it costs to break it.
         ...(stopAtFirstFailure ? ['--max-failures=1'] : []),
       ],
       { windowsHide: true },
     );
     return true;
   } catch (error) {
-    const e = error as { code?: number | string };
+    const e = error as { code?: number | string; stdout?: string; stderr?: string };
+    /**
+     * A scoped run that matched nothing exits non-zero, which this function would otherwise
+     * report as a failing suite — and a failing suite means the mutation was caught. That is a
+     * false pass in the dangerous direction: the score would rise for a mutation nothing tested.
+     */
+    if (/no tests found/i.test(`${e.stdout ?? ''}${e.stderr ?? ''}`)) {
+      throw new Error(
+        `The covering specs matched no tests (${specs.join(', ') || 'none named'}). Refusing to ` +
+          `score this mutation: a run that matched nothing exits non-zero and would be read as ` +
+          `the rule having been caught.`,
+      );
+    }
     if (typeof e.code === 'string') {
       throw new Error(
         `Could not start the test runner (${e.code}). Refusing to report a mutation score — ` +
@@ -1760,11 +1839,28 @@ if (badAnchors.length > 0) {
   process.exit(2);
 }
 
+/**
+ * How long each mutation took, because nobody could say where the time went.
+ *
+ * **Four measurements on 2026-11-30, all of the same 24-mutation shard:** 493s running all three
+ * projects, 503s naming only the specs that import the mutated file, 510s with the project filter
+ * restored, 517s trying the unit specs first. **No variant moved the number** — about 20.5s per
+ * mutation throughout — while a standalone invocation of all three projects naming one spec file
+ * measured **2.5s**. The cost is therefore not the breadth of the suite, and three separate
+ * attempts to explain it from the outside were wrong: the comment that used to claim 3.3s and
+ * "almost entirely fixed process startup" from one sample, and two theories of mine.
+ *
+ * So the sweep now reports its own timings. Guessing was tried.
+ */
+const timings: [number, string][] = [];
+
 for (const mutation of selected) {
   const original = await readFile(mutation.file, 'utf8');
-
   await writeFile(mutation.file, original.replace(mutation.find, mutation.replace), 'utf8');
+  const startedAt = Date.now();
   const stillPasses = await suitePasses(true);
+  const tookMs = Date.now() - startedAt;
+  timings.push([tookMs, mutation.breaks]);
   await writeFile(mutation.file, original, 'utf8');
 
   if (stillPasses) {
@@ -1777,17 +1873,40 @@ for (const mutation of selected) {
 }
 
 const total = caught + survivors.length;
+// Where the time went, printed rather than guessed at. Four attempts to explain this sweep's
+// cost from the outside were wrong before anything measured it per mutation.
+if (timings.length > 0) {
+  const totalMs = timings.reduce((sum, [ms]) => sum + ms, 0);
+  const slowest = [...timings].sort((a, b) => b[0] - a[0]).slice(0, 5);
+  console.log(
+    `\nTime: ${(totalMs / 1000).toFixed(0)}s over ${timings.length} mutation(s), mean ` +
+      `${(totalMs / timings.length / 1000).toFixed(1)}s each.`,
+  );
+  for (const [ms, breaks] of slowest) {
+    console.log(`  ${(ms / 1000).toFixed(1)}s  ${breaks}`);
+  }
+}
 const score = total === 0 ? 0 : Math.round((caught / total) * 100);
 if (scoped) {
   // Deliberately not a percentage. A scoped run covers the rules you touched and
   // nothing else, and a number that looks like a score would be read as one.
   console.log(
-    `\nScoped result: ${caught}/${total} caught, across the files you changed.` +
+    `\nScoped result: ${caught}/${total} caught, across the files you changed and the ` +
+      `file(s) one hop from them. A rule held on a neighbour is a real check and is NOT ` +
+      `evidence about your change; the scope above says which files were which.` +
       `\nThis is NOT the mutation score — ${MUTATIONS.length - total} rule(s) went` +
-      ` unchecked. Run \`npm run mutate\` with no arguments before pushing.`,
+      ` unchecked — \`--all\` sweeps them, takes 35-45 minutes, and is periodic, not per-push.`,
   );
 } else {
-  console.log(`\nMutation score: ${caught}/${total} (${score}%)`);
+  // A shard's fraction is NOT the mutation score, and a percentage printed without that said
+  // out loud is the one number a reader will quote. Startup is why shards exist, so this path
+  // will be taken whenever a sweep is divided.
+  console.log(
+    'label' in shard && shard.label !== 'the whole set'
+      ? `\n${shard.label}: ${caught}/${total} caught (${score}%). This is NOT the mutation ` +
+          `score — the other shards hold the rest of the ${MUTATIONS.length} rule(s).`
+      : `\nMutation score: ${caught}/${total} (${score}%)`,
+  );
   // Recorded for `npm run plan:facts`, only on a full run — a scoped record would be
   // quoted as the score. Written after every mutation has been restored, so its
   // timestamp is later than any file this run touched.

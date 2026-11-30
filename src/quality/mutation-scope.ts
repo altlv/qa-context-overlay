@@ -54,6 +54,12 @@ export interface MutationScopeInput {
   totalCount: number;
   /** Every file the working tree reports as changed, tracked or not. */
   touchedFiles: readonly string[];
+  /**
+   * One hop out: the files that import a changed file or that it imports. A change reaches the
+   * logic around it, so these are checked too — and counted apart, because a neighbour's mutation
+   * is never evidence about the change itself.
+   */
+  neighbourFiles: readonly string[];
   /** The subset of those a selected mutation names. */
   coveredFiles: readonly string[];
 }
@@ -65,7 +71,7 @@ export interface MutationScopeResult {
 }
 
 export function describeScope(input: MutationScopeInput): MutationScopeResult {
-  const { selectedCount, totalCount, touchedFiles, coveredFiles } = input;
+  const { selectedCount, totalCount, touchedFiles, neighbourFiles, coveredFiles } = input;
 
   if (touchedFiles.length === 0) {
     return {
@@ -78,6 +84,12 @@ export function describeScope(input: MutationScopeInput): MutationScopeResult {
   }
 
   if (selectedCount === 0) {
+    const searched =
+      neighbourFiles.length === 0
+        ? listOf(touchedFiles)
+        : `${listOf(touchedFiles)}\n` +
+          `  and one hop out, the file(s) that call them or that they call:\n` +
+          `${listOf(neighbourFiles)}`;
     return {
       decision: {
         kind: 'could-not-check',
@@ -88,34 +100,55 @@ export function describeScope(input: MutationScopeInput): MutationScopeResult {
         `None of the ${totalCount} registered mutation(s) names any of the ` +
         `${touchedFiles.length} file(s) you changed, so nothing was checked. ` +
         `This is NOT a pass — it is a gap in the mutation set.\n` +
-        `${listOf(touchedFiles)}\n` +
+        `${searched}\n` +
         `To check these, register a mutation against one of them in src/cli/mutate.ts; ` +
         `to score what the set does cover, run \`npm run mutate\` without --changed.`,
     };
   }
 
   /**
-   * Both counts, each named for what it is.
+   * Three counts, each named for what it is.
    *
    * The line this replaces read `across ${coveredFiles.length} touched file(s)`, printing the size
    * of the intersection under the label of the input: touch six files, have one covered, and it
    * said "across 1 touched file(s)". A reader checking whether their change was covered was shown
-   * a number that could not tell them, and the number that could was never printed. Naming both is
-   * the whole fix; the uncovered list below is what makes it actionable.
+   * a number that could not tell them, and the number that could was never printed.
+   *
+   * The same trap reappears with one hop out. A neighbour's mutation is a real check and is **not**
+   * evidence about the change itself, so folding the two together would inflate the one figure a
+   * reader goes looking for. Changed and neighbouring are counted and listed apart.
    */
+  const coveredChanged = touchedFiles.filter((file) => coveredFiles.includes(file));
+  const coveredNeighbours = neighbourFiles.filter((file) => coveredFiles.includes(file));
   const uncovered = touchedFiles.filter((file) => !coveredFiles.includes(file));
+
+  let hop = '';
+  if (neighbourFiles.length > 0) {
+    hop =
+      `\nAlso covering ${coveredNeighbours.length} of the ${neighbourFiles.length} ` +
+      `file(s) that call them or that they call, since a change reaches the logic around it`;
+    hop += coveredNeighbours.length > 0 ? `:\n${listOf(coveredNeighbours)}` : '.';
+  }
+
   const gap =
     uncovered.length === 0
       ? ''
-      : `\nNo mutation covers the other ${uncovered.length} of them, so this run says nothing ` +
-        `about ${uncovered.length === 1 ? 'it' : 'them'}:\n${listOf(uncovered)}`;
+      : `\nNo mutation covers ` +
+        // "the other N" only reads correctly when some were covered. With none covered it
+        // describes a remainder of nothing, which is the mislabelling this module exists for.
+        (coveredChanged.length > 0
+          ? `the other ${uncovered.length} of them`
+          : `${uncovered.length} of the file(s) you changed`) +
+        `, so this run says nothing about ${uncovered.length === 1 ? 'it' : 'them'}:\n` +
+        `${listOf(uncovered)}`;
 
   return {
     decision: { kind: 'proceed' },
     message:
       `Scoped to --changed: ${selectedCount} of ${totalCount} mutation(s), covering ` +
-      `${coveredFiles.length} of the ${touchedFiles.length} file(s) you changed:\n` +
-      `${listOf(coveredFiles)}${gap}`,
+      `${coveredChanged.length} of the ${touchedFiles.length} file(s) you changed` +
+      (coveredChanged.length > 0 ? `:\n${listOf(coveredChanged)}` : '.') +
+      `${hop}${gap}`,
   };
 }
 
