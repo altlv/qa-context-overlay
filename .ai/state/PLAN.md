@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `e7d7c44` — the commit this file was last checked against. A file cannot name
+Head is `6a66b47` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -199,9 +199,10 @@ it, rather than reading as evidence it did not stand behind.
   fakerestapi tests passed every run. The failure signature is captured under _Not
   proven_ and the diagnosis is item 47; `npm run plan:facts` refuses to bless this line
   while it stands, which is the check working
-- `npm run mutate` **144/144**, one mutation per enforced rule, no survivors. 1515
-  seconds on 2026-09-19 — worth recording, because the module header claimed "under a
-  minute" until today and that sentence is why a sweep was once fired mid-edit.
+- `npm run mutate` **182/182 on 2026-11-30**, one mutation per enforced rule, no survivors.
+  The first complete sweep this repository has run, and it took about forty minutes in a
+  worktree of its own so it could rewrite source while other work carried on. The previous
+  figure here was `144/144` from 2026-09-19, which had been quoted as history for two months.
   `npm run mutate -- --changed` covered 16/16 in 114s while the rules were being
   written; it prints no percentage and says how many rules it skipped. **Not run on
   2026-09-24, and it cannot be:** its baseline is the unit + integration + harness projects
@@ -222,9 +223,16 @@ it, rather than reading as evidence it did not stand behind.
   pending commit touches this file. The two rules added that day were verified by hand as
   **2/2** against the unit project, each confirmed to kill exactly the one test written for
   it and no other — the projection that can kill them, and the check `mutate.ts` demands
-  before a score is trusted. **The full sweep has still not been re-run since 2026-09-19**,
-  so `144/144` describes a registry eighteen rules smaller than today's and is quoted here
-  as history, not as a current score.
+  before a score is trusted.
+  **What 182/182 does and does not say.** Every declared rule can fail and is caught, which is
+  the thing a mutation score is for. It is **not** a coverage figure: the registry names 54 of
+  the 125 files under `src/`, so 100% describes 43% of the harness. Seventy-one files carry no
+  mutation at all, and seventeen of those are capabilities `CLAUDE.md` lists as built — among
+  them `src/agents/client.ts`, where non-negotiable 2's budget enforcement lives, and
+  `src/capture/network.ts`, the evidence layer non-negotiable 3 depends on. Both are exercised
+  by tests; neither has a rule anyone has shown can fail. `apps/` is excluded by design, the
+  sweep running only the `unit`, `integration` and `harness` projects, with the one exception of
+  four mutations on `apps/targets.ts`, which is harness logic living under that folder.
 - `npm run gate` **FAIL** — 65 failing tests, the two groups above, written to
   `artifacts/verdict.json`. `npm run assert-quality` **69 files, 11 findings, all
   pre-existing** — three test files carry them, untouched since the branch point, and
