@@ -21,8 +21,11 @@ import { describeProvenance, tallyProvenance } from '../../src/quality/mutation-
 test.describe('counting where a mutation set came from', () => {
   test('should count a requirement id as traceable to something outside the author', () => {
     const tally = tallyProvenance(['AUD-1', 'LED-3 and a review finding']);
-    expect(tally.traced).toBe(2);
-    expect(tally.authored).toBe(0);
+    expect(
+      tally.traced,
+      'an id is the one source a reader can go and check for themselves, so it must be the figure that counts',
+    ).toBe(2);
+    expect(tally.authored, 'a traced entry must not also be counted as authored').toBe(0);
   });
 
   test('should count an author name as authored, not as a source', () => {
@@ -63,7 +66,10 @@ test.describe('counting where a mutation set came from', () => {
 test.describe('the line printed beside a score', () => {
   test('should name all three figures, since a bare percentage hides which is which', () => {
     const line = describeProvenance({ total: 10, traced: 3, authored: 6, missing: 1 });
-    expect(line).toContain('10 declared rule(s)');
+    expect(
+      line,
+      'a reader who cannot see the denominator cannot tell a thorough set from a narrow one',
+    ).toContain('10 declared rule(s)');
     expect(line).toContain('3 trace to a requirement id');
     expect(line).toContain('6 name only their author');
     expect(line).toContain('1 declare nothing');
