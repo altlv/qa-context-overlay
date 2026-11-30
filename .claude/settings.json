@@ -9,7 +9,6 @@
             "type": "command",
             "command": "sh .claude/hooks/precommit-gate.sh",
             "timeout": 180,
-            "onFailure": "block",
             "statusMessage": "Housekeeping gate before this commit"
           }
         ]

@@ -93,8 +93,8 @@ const MUTATIONS: Mutation[] = [
   },
   {
     file: 'src/agents/budget.ts',
-    find: 'if (this.costUsd >= this.limits.maxUsd) {',
-    replace: 'if (false) {',
+    find: '    if (this.limits.enforceSpend !== false && this.costUsd >= this.limits.maxUsd) {',
+    replace: '    if (this.limits.enforceSpend !== false && false) {',
     breaks: 'The spend limit should stop an agent',
   },
   {
@@ -751,7 +751,7 @@ const MUTATIONS: Mutation[] = [
   },
   {
     file: 'src/qe/shell-guard.ts',
-    find: '        if (LOOPBACK.has(host) || hosts.has(host)) continue;',
+    find: '        if (LOOPBACK.has(host) || hosts.has(host) || notAHost(host)) continue;',
     replace: '        continue;',
     breaks: 'A host outside the app and its extraHosts must be refused',
   },
@@ -827,8 +827,8 @@ const MUTATIONS: Mutation[] = [
   },
   {
     file: 'src/agents/compose.ts',
-    find: '  if (skills.length === 0) return role.prompt;',
-    replace: '  return role.prompt;',
+    find: '  if (skills.length === 0) return prompt;',
+    replace: '  return prompt;',
     breaks: 'A role’s declared skills must reach its prompt as text',
   },
   {
@@ -967,7 +967,7 @@ const MUTATIONS: Mutation[] = [
   // the tests would then start a real, paid agent run.
   {
     file: 'src/cli/role.ts',
-    find: '  if (designPath !== undefined && !(await committedAt(repoRoot, base, designPath))) {',
+    find: '  if (designPath !== undefined && !(await committedAt(repoRoot, designBase, designPath))) {',
     replace: '  if (false) {',
     breaks: 'An uncommitted design must be refused — it never reaches the worktree',
   },
@@ -991,7 +991,7 @@ const MUTATIONS: Mutation[] = [
   },
   {
     file: 'src/cli/role.ts',
-    find: '  if (!(await isRunWorktree(repoRoot, reusePath))) {',
+    find: '  if (!(await isRunWorktree(runRepo, reusePath))) {',
     replace: '  if (false) {',
     breaks: 'An investigator must not be pointed at a path that is not a run worktree',
   },
@@ -1272,6 +1272,36 @@ const MUTATIONS: Mutation[] = [
     find: 'if (chain.rows === 0 && claim.changedPaths.length > 0) {',
     replace: 'if (chain.rows === 0 && claim.changedPaths.length === 0) {',
     breaks: 'Whether an empty record is acceptable must be decided by what the run changed',
+  },
+  {
+    // The four below are the rules a review found missing after AUD-1 and AUD-2 shipped. All
+    // three attacks returned PASS against the first version with a green suite, because the
+    // tests that would have failed did not exist.
+    file: 'src/qe/ledger.ts',
+    find: 'if (!chain.closed && (chain.rows > 0 || claim.changedPaths.length > 0)) {',
+    replace: 'if (false) {',
+    breaks: 'A record cut short must fail the run, however many rows survive',
+  },
+  {
+    file: 'src/qe/ledger.ts',
+    find: 'if (closing !== null && closing.closes !== lines.length) {',
+    replace: 'if (false) {',
+    breaks: 'A closing row that disagrees with how many rows are present must fail',
+  },
+  {
+    file: 'src/qe/ledger.ts',
+    find: 'if (extra.length > 0) return',
+    replace: 'if (false) return',
+    breaks: 'Content added to a committed row outside the hashed fields must be refused',
+  },
+  {
+    // Without closes in the hash, a closing row can be demoted to an ordinary one and the
+    // record silently reopens.
+    file: 'src/qe/ledger.ts',
+    find: 'rowHash(parsed.seq, parsed.prev, parsed.payload, parsed.closes ?? null)',
+    replace: 'rowHash(parsed.seq, parsed.prev, parsed.payload)',
+    breaks:
+      'The verifier must hash the closing marker, or a closing row can be demoted to an ordinary one',
   },
 ];
 

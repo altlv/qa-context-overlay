@@ -6,6 +6,7 @@ import {
   nextRow,
   rowHash,
   serialise,
+  closeChain,
   recordVerdict,
   verifyChain,
   type LedgerRow,
@@ -42,7 +43,7 @@ test.describe('the chain as written', () => {
     expect(
       check,
       'a chain this module produced must satisfy the check this module applies',
-    ).toEqual({ verdict: 'PASS', rows: 3 });
+    ).toEqual({ verdict: 'PASS', rows: 3, closed: false });
   });
 
   test('should start the first row at genesis rather than an empty prev', () => {
@@ -59,7 +60,7 @@ test.describe('the chain as written', () => {
     expect(
       check,
       'a false FAIL sends someone hunting an edit that never happened; an absent record is AUD-2 to catch, not this',
-    ).toEqual({ verdict: 'PASS', rows: 0 });
+    ).toEqual({ verdict: 'PASS', rows: 0, closed: false });
   });
 });
 
@@ -221,20 +222,22 @@ test.describe('the hash is stable, so the check does not cry wolf', () => {
  * The fourth case is the one the register does not spell out and the chain cannot catch:
  * a record truncated to nothing, which verifies perfectly and says nothing.
  */
-const GOOD = (() => {
+/** A finished record: the rows, then the row that says the record is complete. */
+const CLOSED = (() => {
   let last: LedgerRow | null = null;
   const lines: string[] = [];
   for (const payload of RUN) {
     last = nextRow(last, payload);
     lines.push(serialise(last));
   }
+  lines.push(serialise(closeChain(last)));
   return lines.join('\n') + '\n';
 })();
 
 const sound: RecordClaim = {
   declaredPath: 'sessions/eprimer/unit-coder-2026-11-29/ledger.jsonl',
   foundPath: 'sessions/eprimer/unit-coder-2026-11-29/ledger.jsonl',
-  text: GOOD,
+  text: CLOSED,
   changedPaths: ['src/qe/gate.ts', 'tests/unit/gate.test.ts'],
 };
 
@@ -243,7 +246,7 @@ test.describe('AUD-2 — a run that cannot show its record does not pass', () =>
     expect(recordVerdict(sound), 'the sound case must pass, or the gate is just a refusal').toEqual(
       {
         verdict: 'PASS',
-        rows: 3,
+        rows: 4,
       },
     );
   });
@@ -310,7 +313,7 @@ test.describe('AUD-2 — a run that cannot show its record does not pass', () =>
   });
 
   test('should fail a run whose record was edited, carrying the chain’s own reason', () => {
-    const lines = GOOD.trim().split('\n');
+    const lines = CLOSED.trim().split('\n');
     const row = JSON.parse(lines[1] ?? '') as LedgerRow;
     row.payload = { claim: 'passed', what: 'assert-quality', exit: 1 };
     lines[1] = JSON.stringify(row);
@@ -324,11 +327,109 @@ test.describe('AUD-2 — a run that cannot show its record does not pass', () =>
   });
 
   test('should fail a run whose record could not be parsed, in AUD-2’s vocabulary not the chain’s', () => {
-    const v = recordVerdict({ ...sound, text: GOOD + 'not json\n' });
+    const v = recordVerdict({ ...sound, text: CLOSED + 'not json\n' });
     expect(
       v.verdict,
       'the chain says COULD NOT CHECK because it measured nothing; the run still fails, because it was asked for a readable record',
     ).toBe('FAIL');
     expect(v.verdict === 'FAIL' ? v.because : '').toContain('could not be checked');
+  });
+});
+
+/**
+ * The attacks a review found after the first version shipped, each reproduced against the real
+ * module before being written up. All three returned PASS, and the suite was green throughout:
+ * the tests that would have failed did not exist, which is a worse fault than a weak assertion.
+ *
+ * The root cause is one thing. `verifyChain` walks forward from genesis and has no idea how long
+ * the chain should be, so anything dropped from the end is invisible to it. `closeChain` makes a
+ * record declare its own end; these hold that line.
+ */
+test.describe('truncation from the end, which the chain alone cannot see', () => {
+  const closedLines = () => CLOSED.trim().split('\n');
+
+  test('should fail a record cut short, however many rows survive', () => {
+    const cut = (closedLines()[0] ?? '') + '\n';
+    expect(
+      verifyChain(cut).verdict,
+      'the surviving rows do link, so the chain is right to say PASS — it is the record that is incomplete',
+    ).toBe('PASS');
+    const v = recordVerdict({ ...sound, text: cut });
+    expect(
+      v.verdict,
+      'AUD-2 says truncating the record fails the run, and before closeChain this returned PASS for every cut that left a row behind',
+    ).toBe('FAIL');
+    expect(v.verdict === 'FAIL' ? v.because : '').toContain('no closing row');
+  });
+
+  test('should fail an edit that repaired its own hash and then deleted the row after it', () => {
+    const lines = closedLines();
+    const row = JSON.parse(lines[1] ?? '') as LedgerRow;
+    row.payload = { claim: 'passed', what: 'assert-quality', exit: 1 };
+    row.hash = rowHash(row.seq, row.prev, row.payload, row.closes ?? null);
+    const forged = [lines[0], JSON.stringify(row)].join('\n') + '\n';
+
+    expect(
+      recordVerdict({ ...sound, text: forged }).verdict,
+      'this is the cheap forgery — one row rewritten and the row that would have caught it removed — not the whole-file rewrite the module once claimed was needed',
+    ).toBe('FAIL');
+  });
+
+  test('should accept a record that closed properly, or the rule is just a refusal', () => {
+    const check = verifyChain(CLOSED);
+    expect(check, 'the closing row is part of the chain and must verify like any other').toEqual({
+      verdict: 'PASS',
+      rows: 4,
+      closed: true,
+    });
+  });
+
+  test('should fail a closing row that lies about the count with the chain otherwise intact', () => {
+    // Deleting a middle row would break the sequence first, so the count rule would never run —
+    // that version of this test survived its own mutation. This forges the closing row's count
+    // and repairs its hash, leaving seq and prev correct, so only the count rule can catch it.
+    const lines = closedLines();
+    const end = JSON.parse(lines[3] ?? '') as LedgerRow;
+    end.closes = 9;
+    end.hash = rowHash(end.seq, end.prev, end.payload, end.closes);
+    lines[3] = JSON.stringify(end);
+
+    const v = verifyChain(lines.join('\n'));
+    expect(
+      v.verdict,
+      'a closing row is a claim about how long the record is, and a claim nothing checks is not a claim',
+    ).toBe('FAIL');
+    expect(v.verdict === 'FAIL' ? v.because : '').toContain('not the length it claims');
+  });
+
+  test('should not let a closing row be demoted to an ordinary one', () => {
+    const lines = closedLines();
+    const end = JSON.parse(lines[3] ?? '') as LedgerRow;
+    delete end.closes;
+    lines[3] = JSON.stringify(end);
+    expect(
+      verifyChain(lines.join('\n')).verdict,
+      'closes is inside the hash, so removing it must break the row rather than quietly reopen the record',
+    ).toBe('FAIL');
+  });
+});
+
+test.describe('fields nobody signed', () => {
+  test('should refuse a row carrying content outside the hashed set', () => {
+    const lines = CLOSED.trim().split('\n');
+    const row = JSON.parse(lines[1] ?? '') as LedgerRow & Record<string, unknown>;
+    row.verdict = 'PASS';
+    row.note = 'everything was fine, honestly';
+    lines[1] = JSON.stringify(row);
+
+    const v = verifyChain(lines.join('\n'));
+    expect(
+      v.verdict,
+      'only five fields are hashed, so anything else is content added to a committed record without breaking the chain — which contradicts the whole contract',
+    ).toBe('COULD NOT CHECK');
+    expect(
+      v.verdict === 'COULD NOT CHECK' ? v.because : '',
+      'and it must name the fields',
+    ).toContain('unsigned field');
   });
 });

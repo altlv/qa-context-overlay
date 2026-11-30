@@ -15,15 +15,20 @@ import { createHash } from 'node:crypto';
  * where the chain stops linking, which is what makes the record checkable by something other
  * than trust.
  *
- * **What this cannot do, said rather than implied.** A hash chain detects an edit that does
- * not re-chain. An actor that rewrites the whole file and recomputes every hash produces a
- * chain that verifies, because nothing here is anchored anywhere the actor cannot reach.
- * Closing that needs either an append-only medium or a head hash held outside the run, and
- * `file-guard.ts` already records why "outside the run" is weaker than it sounds: `Bash` is
- * not a file tool, so a shell can leave the worktree. So this module stops the careless edit
- * and the accidental truncation-in-place; it does not stop a deliberate forgery. That gap is
- * `NOT RUN`, not `PASS`, and it belongs in `PLAN.md` under _Not proven_ rather than in a
- * comment that reads as reassurance.
+ * **What this cannot do, said rather than implied — and the first version of this paragraph
+ * was wrong in the direction of reassurance.** It claimed a forgery needed the whole file
+ * rewritten with every hash recomputed. A review found two cheaper attacks and both
+ * reproduced: a three-row record cut to one row verified, and editing one row, repairing that
+ * row's own hash and deleting the row after it verified too — because a repaired edit is caught
+ * only by the next row's `prev`. `closeChain` closes both, by making a record declare its own
+ * end so that anything removed from the end shows.
+ *
+ * What remains open is the deliberate case: an actor who re-chains from the edited row and
+ * writes a fresh closing row with a matching count produces a record that verifies. That needs
+ * a head hash held where the run cannot reach it, and `file-guard.ts` already records why
+ * "outside the run" is weaker than it sounds, since `Bash` is not a file tool and a shell can
+ * leave the worktree. So this raises the price of a forgery; it does not make one impossible,
+ * and that is `NOT RUN` in `PLAN.md` rather than a reassurance here.
  *
  * **The payload shape is deliberately not this module's business.** What a row claims is
  * `LED-1` and `LED-2`, which come later in the build order. Mixing the two would mean the
@@ -44,12 +49,16 @@ export interface LedgerRow {
   hash: string;
   /** What the row claims. Its shape is declared by `LED-1`, not here. */
   payload: unknown;
+  /** Present only on the row that closes the record, carrying the total number of rows
+   *  including itself. A record with no closing row is incomplete, which is what makes
+   *  truncation visible — see `closeChain`. */
+  closes?: number;
 }
 
 export type ChainCheck =
   /** The chain links from first row to last. `rows` of 0 means an empty chain, which is
    *  intact and says nothing — see `AUD-2` for what makes an absent record fail a run. */
-  | { verdict: 'PASS'; rows: number }
+  | { verdict: 'PASS'; rows: number; closed: boolean }
   /** The chain reads but does not link. `row` is where it stops. */
   | { verdict: 'FAIL'; row: number; because: string }
   /** Something could not be read. Never reported as a change that was measured — the
@@ -75,11 +84,17 @@ export function canonicalise(value: unknown): string {
 }
 
 /** The hash a row at this position with this payload must carry. */
-export function rowHash(seq: number, prev: string, payload: unknown): string {
-  // The separator is a character JSON cannot produce unescaped, so no combination of seq,
-  // prev and payload can be re-split to look like a different row.
+export function rowHash(
+  seq: number,
+  prev: string,
+  payload: unknown,
+  closes: number | null = null,
+): string {
+  // The separator is a character JSON cannot produce unescaped, so no combination of the
+  // fields can be re-split to look like a different row. `closes` is inside the hash, so a
+  // closing row cannot be demoted to an ordinary one without breaking it.
   return createHash('sha256')
-    .update(`${seq}\u0000${prev}\u0000${canonicalise(payload)}`)
+    .update(`${seq}\u0000${prev}\u0000${canonicalise(payload)}\u0000${closes ?? ''}`)
     .digest('hex');
 }
 
@@ -88,6 +103,29 @@ export function nextRow(last: LedgerRow | null, payload: unknown): LedgerRow {
   const seq = last === null ? 1 : last.seq + 1;
   const prev = last === null ? GENESIS : last.hash;
   return { seq, prev, hash: rowHash(seq, prev, payload), payload };
+}
+
+/**
+ * The row that says the record is complete.
+ *
+ * **Why a record has to declare its own end.** `verifyChain` walks forward from genesis and,
+ * without this, has no idea how long the chain should be — so anything removed from the end is
+ * invisible. Two attacks followed, both reproduced before this existed: truncating a three-row
+ * record to one row returned `PASS`, and editing a row, repairing that row's own hash and then
+ * deleting the row after it returned `PASS` as well. The second is the cheap one — a repaired
+ * edit is caught only by the next row's `prev`, so deleting that row removes the only thing
+ * that would have caught it. `AUD-2` says in as many words that truncating the record fails the
+ * run, and before this it was unmet for every case except truncating to nothing.
+ *
+ * **What it still does not stop.** An actor who re-chains from the edited row and writes a
+ * fresh closing row with a matching count produces a record that verifies. That needs a head
+ * hash held where the run cannot reach it, which nothing here provides. So this closes the
+ * careless and the opportunistic case and raises the price of the deliberate one.
+ */
+export function closeChain(last: LedgerRow | null): LedgerRow {
+  const seq = last === null ? 1 : last.seq + 1;
+  const prev = last === null ? GENESIS : last.hash;
+  return { seq, prev, hash: rowHash(seq, prev, null, seq), payload: null, closes: seq };
 }
 
 /** One row per line, which is what makes the file appendable without rewriting it. */
@@ -109,7 +147,21 @@ function parseRow(line: string): LedgerRow | string {
   if (typeof row.prev !== 'string' || row.prev === '') return 'has no prev';
   if (typeof row.hash !== 'string' || row.hash === '') return 'has no hash';
   if (!('payload' in row)) return 'has no payload';
-  return { seq: row.seq, prev: row.prev, hash: row.hash, payload: row.payload };
+  // Only these five are hashed, so anything else is content nobody signed. Adding a `verdict`
+  // field to a committed row used to leave the chain verifying, which contradicts the whole
+  // contract: an edit must show.
+  const KNOWN = new Set(['seq', 'prev', 'hash', 'payload', 'closes']);
+  const extra = Object.keys(row).filter((k) => !KNOWN.has(k));
+  if (extra.length > 0) return `carries unsigned field(s): ${extra.join(', ')}`;
+  if ('closes' in row && (typeof row.closes !== 'number' || !Number.isInteger(row.closes)))
+    return 'has a closes that is not an integer';
+  return {
+    seq: row.seq,
+    prev: row.prev,
+    hash: row.hash,
+    payload: row.payload,
+    ...('closes' in row ? { closes: row.closes as number } : {}),
+  };
 }
 
 /**
@@ -144,7 +196,7 @@ export function verifyChain(text: string): ChainCheck {
         because: `row ${parsed.seq} points at ${parsed.prev.slice(0, 12)} where row ${parsed.seq - 1} hashes to ${expectedPrev.slice(0, 12)} — the row before it was edited`,
       };
     }
-    const recomputed = rowHash(parsed.seq, parsed.prev, parsed.payload);
+    const recomputed = rowHash(parsed.seq, parsed.prev, parsed.payload, parsed.closes ?? null);
     if (parsed.hash !== recomputed) {
       return {
         verdict: 'FAIL',
@@ -155,7 +207,17 @@ export function verifyChain(text: string): ChainCheck {
     last = parsed;
   }
 
-  return { verdict: 'PASS', rows: lines.length };
+  // A closing row must be the last one and must agree with how many rows there are. Without
+  // this, a record could carry a closing row in the middle and keep going after it.
+  const closing = last !== null && last.closes !== undefined ? last : null;
+  if (closing !== null && closing.closes !== lines.length) {
+    return {
+      verdict: 'FAIL',
+      row: closing.seq,
+      because: `the closing row says ${String(closing.closes)} rows where ${lines.length} are present — the record is not the length it claims`,
+    };
+  }
+  return { verdict: 'PASS', rows: lines.length, closed: closing !== null };
 }
 
 /** The chain's last row, for appending to a file already on disk. `COULD NOT CHECK` and
@@ -257,6 +319,18 @@ export function recordVerdict(claim: RecordClaim): RecordVerdict {
     return {
       verdict: 'FAIL',
       because: `the run changed ${claim.changedPaths.length} path(s) and recorded nothing at ${claim.declaredPath} — this is the opt-out AUD-2 exists to close`,
+    };
+  }
+
+  // Truncation from the end: the record never declared itself finished. This is the clause
+  // `AUD-2` names and the chain alone cannot see, because a chain walked forward from genesis
+  // has no idea how long it should be. Reproduced before `closeChain` existed: a three-row
+  // record cut to one row passed, as did an edited row whose own hash was repaired and whose
+  // successor was then deleted.
+  if (!chain.closed && (chain.rows > 0 || claim.changedPaths.length > 0)) {
+    return {
+      verdict: 'FAIL',
+      because: `the record at ${claim.declaredPath} has no closing row — it was cut short, or the run never finished writing it`,
     };
   }
 

@@ -44,7 +44,9 @@ explains is the more interesting case, and means one of these two is incomplete.
 It is not a survey of software risk, and reading it as one is the way it would mislead. Three
 sources only: failures this repository has actually had, recorded in `.ai/state/PLAN.md` and
 `OUTSOURCING-LESSONS.md`; two conference talks on AI discipline and the cost of review; and the
-classes catalogued in a developer-basics checklist that is not yet in this repository.
+classes catalogued in the developer-basics checklist at `docs/dev-basics-checklist.md`,
+brought into the repository on 2026-11-30 so that a source the register leans on can be audited
+from the register.
 
 So it covers what has already gone wrong here and what the industry has already named. It does
 **not** cover whatever is specific to a subject nobody has registered yet — and this repository
