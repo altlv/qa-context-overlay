@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { describeScope } from '../quality/mutation-scope.js';
+import { describeProvenance, tallyProvenance } from '../quality/mutation-provenance.js';
 import { PLAYWRIGHT_CLI } from '../tool-paths.js';
 import { promisify } from 'node:util';
 
@@ -45,6 +46,7 @@ interface Mutation {
   file: string;
   find: string;
   replace: string;
+  source: string;
   breaks: string;
 }
 
@@ -53,66 +55,77 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/gate.ts',
     find: 'blockers.push(`${input.stats.unexpected} failing test(s)`);',
     replace: '// mutated: failing tests no longer block',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Failing tests should block the release',
   },
   {
     file: 'src/qe/gate.ts',
     find: 'blockers.push(`${vacuous.length} test(s) with no assertion`);',
     replace: '// mutated: vacuous tests no longer block',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A test that asserts nothing should block',
   },
   {
     file: 'src/qe/gate.ts',
     find: "blockers.length > 0 ? 'FAIL' : risks.length > 0 ? 'CONDITIONAL' : 'PASS'",
     replace: "'PASS'",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The gate should not always say PASS',
   },
   {
     file: 'src/quality/assertions.ts',
     find: "kind: 'no-assertion',",
     replace: "kind: 'banned-wait',",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A test with no assertion should be reported as such',
   },
   {
     file: 'src/qe/report.ts',
     find: "if (finding.severity === 'blocker' && finding.evidence !== 'direct') {",
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A blocker must rest on direct evidence',
   },
   {
     file: 'src/qe/report.ts',
     find: "if (report.verdict === 'PASS' && claimed > 0) {",
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A PASS verdict must not rest on claimed evidence',
   },
   {
     file: 'src/agents/budget.ts',
     find: 'if (this.turns >= this.limits.maxTurns) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The turn limit should stop an agent',
   },
   {
     file: 'src/agents/budget.ts',
     find: '    if (this.limits.enforceSpend !== false && this.costUsd >= this.limits.maxUsd) {',
     replace: '    if (this.limits.enforceSpend !== false && false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The spend limit should stop an agent',
   },
   {
     file: 'src/cli/check-report.ts',
     find: '  if (explicit !== undefined) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A named report path that does not exist must be an error, not a pass',
   },
   {
     file: 'src/cli/gate.ts',
     find: '  if (newest > ranAt) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The gate must refuse test results older than the source',
   },
   {
     file: 'src/agents/roles/integration-coder.ts',
     find: 'Not for pure logic (unit-coder) or anything needing a browser (e2e-coder).',
     replace: 'It is generally useful.',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A role description must say when NOT to use it',
   },
   {
@@ -122,6 +135,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/agents/roles/testability-reviewer.ts',
     find: "skills: [...SHARED_SKILLS, 'testability-audit', 'visual-inspection', 'bug-report'],",
     replace: "skills: [...SHARED_SKILLS, 'visual-inspection', 'bug-report'],",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A skill that no role declares must be reported as orphaned',
   },
   {
@@ -130,12 +144,14 @@ const MUTATIONS: Mutation[] = [
     file: 'src/agents/roles/integration-coder.ts',
     find: "skills: [...SHARED_SKILLS, 'repo-survey', 'test-techniques', 'integration-testing'],",
     replace: "skills: [...SHARED_SKILLS, 'repo-survey', 'test-techniques'],",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The integration level’s skill must be declared by the role that needs it',
   },
   {
     file: 'src/agents/roles/integration-coder.ts',
     find: 'Then .claude/skills/integration-testing/SKILL.md for the shape of the',
     replace: 'Then the level skill for the shape of the',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A skill declared in the array and never named in the prose is loaded and unexplained',
   },
   {
@@ -146,6 +162,7 @@ const MUTATIONS: Mutation[] = [
     // anchor guard refused the whole run rather than quietly skipping the rule.
     find: "  maxTurns: 25,\n  tools: ['Read', 'Grep', 'Glob', 'Bash'],",
     replace: "  maxTurns: 25,\n  tools: ['Read', 'Grep', 'Glob', 'Bash', 'Edit'],",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A testing-family role must not be able to edit code',
   },
   {
@@ -157,6 +174,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/agents/common.ts',
     find: 'Before you write it, run .claude/skills/honesty-check/SKILL.md over your own work.',
     replace: 'Before you write it, check your own work honestly.',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: "A role's declared skills and the skills its prose names must agree",
   },
   {
@@ -166,6 +184,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/agents/roles/api-coder.ts',
     find: "skills: [...SHARED_SKILLS, 'test-techniques', 'pwtest'],",
     replace: "skills: [...SHARED_SKILLS, 'test-techniques', 'pwtest', 'oracle-check'],",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A judgement skill must not reach the coding family',
   },
   {
@@ -174,6 +193,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/agents/models.ts',
     find: '  haiku: { turns: 1.5, usd: 0.4 },',
     replace: '  haiku: { turns: 0.5, usd: 0.4 },',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A weaker model must be given more turns than sonnet, not fewer',
   },
   {
@@ -181,6 +201,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/agents/models.ts',
     find: '    if (value === tier) return { id: MODEL_IDS[tier], tier, warning: null };',
     replace: '    if (value === tier) return { id: value, tier, warning: null };',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A tier alias must expand to a real model id',
   },
   {
@@ -189,6 +210,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/agents/models.ts',
     find: '    warning: `HARNESS_MODEL=',
     replace: '    warning: null as unknown as string, unusedWarning: `HARNESS_MODEL=',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An unrecognised HARNESS_MODEL must warn rather than pass silently',
   },
   {
@@ -198,6 +220,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/env.ts',
     find: '  process.loadEnvFile(harnessEnvFile());',
     replace: "  process.loadEnvFile('.env');",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: "The harness must load its own .env, never the working directory's",
   },
   {
@@ -205,6 +228,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/browser-tools.ts',
     find: '  if (policy.allowWrites) granted.push(...INTERACT);',
     replace: '  granted.push(...INTERACT);',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A policy that forbids writes must not grant interaction tools',
   },
   {
@@ -212,6 +236,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/browser-tools.ts',
     find: "  'browser_get_config',\n];",
     replace: "  'browser_get_config',\n  'browser_evaluate',\n];",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A tool that runs arbitrary JavaScript must never be granted',
   },
   {
@@ -220,6 +245,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/browser-tools.ts',
     find: "  if (access === 'full') {",
     replace: '  if (true) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A role ceiling must narrow the grant even where the environment is permissive',
   },
   {
@@ -227,12 +253,14 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/browser-guard.ts',
     find: '        if (!verdict.allowed) {',
     replace: '        if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A control whose label commits to something must be refused',
   },
   {
     file: 'src/qe/browser-guard.ts',
     find: '      if (actions >= policy.maxActions) {',
     replace: '      if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The action ceiling must stop a session that has done enough',
   },
   {
@@ -242,6 +270,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/session-briefing.ts',
     find: '  if (!hasMap) {',
     replace: '  if (true) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A session handed a scan must not be told to go and look first',
   },
   {
@@ -250,6 +279,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/session-briefing.ts',
     find: "  if (access === 'observe') {",
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An auditing role must be told its ceiling is the role, not the environment',
   },
   {
@@ -258,12 +288,14 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/housekeeping.ts',
     find: '    .filter((name) => name !== ',
     replace: '    .filter((name) => false && name !== ',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A command the README never mentions must be reported',
   },
   {
     file: 'src/qe/housekeeping.ts',
     find: '  return skills.filter((name) => !catalogue.includes(',
     replace: '  return [].filter((name) => !catalogue.includes(',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A skill the catalogue never lists must be reported',
   },
   {
@@ -275,6 +307,7 @@ const MUTATIONS: Mutation[] = [
     // the sweep refusing to score a shrunken list rather than by anyone noticing.
     find: '  if (sameAsParent && planChangedInHead && !planChangedInWorkingTree) {',
     replace: '  if (sameAsParent && !planChangedInWorkingTree) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A plan the latest commit did not update must not count as current',
   },
   {
@@ -283,6 +316,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/housekeeping.ts',
     find: '^docs\\/(requirements|accountable-loop)\\.md$',
     replace: '^never-matches-spec$',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks:
       'A specification change must be asked whether every requirement id still has a build step',
   },
@@ -292,6 +326,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/housekeeping.ts',
     find: '^docs\\/flow\\.html$',
     replace: '^never-matches-flow$',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks:
       'A change to the flow page must be asked whether it still matches the build order it illustrates',
   },
@@ -301,6 +336,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/housekeeping.ts',
     find: "'and has anything other than the one it was built against exercised that assumption? ' +",
     replace: "'' +",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Every change must be asked what it assumes about a subject, a model or an environment',
   },
   {
@@ -308,24 +344,28 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/facts.ts',
     find: '  if (Math.floor(newestSource) > ranAt) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Results older than the code must never be quotable',
   },
   {
     file: 'src/quality/assertions.ts',
     find: 'if (assertions > 1 && explained === 0) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A multi-assertion test with no failure message must be flagged',
   },
   {
     file: 'src/quality/assertions.ts',
     find: 'const source = maskStringsAndComments(rawSource);',
     replace: 'const source = rawSource;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Fixture strings must not be analysed as though they were code',
   },
   {
     file: 'src/quality/assertions.ts',
     find: 'const value = block.raw.slice(valueStart, valueStart + valueLength);',
     replace: "const value = '';",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The selector rule must read the real selector, not the masked blank',
   },
   {
@@ -339,60 +379,70 @@ const MUTATIONS: Mutation[] = [
     find: "        // with no accessible name announces as nothing to a screen reader.\n        audience: ['product', 'automation'],",
     replace:
       "        // with no accessible name announces as nothing to a screen reader.\n        audience: ['product'],",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An untargetable element must reach the automator, not only the product owner',
   },
   {
     file: 'src/tools/page-scanner.ts',
     find: 'unique: (occurrences.get(element.suggested) ?? 0) === 1,',
     replace: 'unique: true,',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A selector matching several elements must be reported as ambiguous',
   },
   {
     file: 'src/tools/identity.ts',
     find: '  if (/^:r[0-9a-z]+:$/i.test(id)) return false;',
     replace: '  // generated-id check removed',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A framework-generated id must not count as identity',
   },
   {
     file: 'src/tools/identity.ts',
     find: '  const total = Math.max(weighted, floor);',
     replace: '  const total = weighted;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A decisive signal must carry a match, not be outvoted by weak disagreements',
   },
   {
     file: 'src/tools/identity.ts',
     find: '    if (usedBefore.has(candidate.beforeIndex) || usedAfter.has(candidate.afterIndex))',
     replace: '    if (false)',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'One element must never be matched to two',
   },
   {
     file: 'src/tools/identity.ts',
     find: '  if (result.confident && result.score >= threshold) {',
     replace: '  if (result.score >= threshold) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Pairing must require confidence, not merely a score above the threshold',
   },
   {
     file: 'src/tools/identity.ts',
     find: "  add('name', bothHave(nameBefore, nameAfter), namesMatch);",
     replace: "  add('name', false, namesMatch);",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The accessible name must count — it is what most real pages offer',
   },
   {
     file: 'src/tools/page-scanner.ts',
     find: "if (el.affordance === 'toggle' && Object.keys(el.stateAttributes).length === 0) {",
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A toggle exposing no state must be reported as unobservable',
   },
   {
     file: 'src/tools/schema.ts',
     find: "if (type === 'null') acc.nullable = true;",
     replace: '// nullability dropped',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A field observed as null must be reported nullable',
   },
   {
     file: 'src/qe/exploration-policy.ts',
     find: 'if (control.isSubmit && !policy.allowFormSubmit) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A read-only environment must refuse form submission',
   },
   {
@@ -402,222 +452,259 @@ const MUTATIONS: Mutation[] = [
     find: 'captureBodies: false,\n    denyLabels: [...DESTRUCTIVE_LABELS, ...OUTBOUND_LABELS],\n    maxStates: 15,',
     replace:
       'captureBodies: true,\n    denyLabels: [...DESTRUCTIVE_LABELS, ...OUTBOUND_LABELS],\n    maxStates: 15,',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Payload bodies must not be written to disk outside local',
   },
   {
     file: 'apps/targets.ts',
     find: 'if (has(EFFECT_TAGS.writes) && !policy.allowWrites) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A writing test must be refused on an environment that forbids writes',
   },
   {
     file: 'apps/targets.ts',
     find: "if (policy.environment === 'local') return { allowed: true };",
     replace: 'return { allowed: true };',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An untagged test must be treated as unknown, not harmless, off local',
   },
   {
     file: 'src/tools/interstitial.ts',
     find: "call.path.includes('/cdn-cgi/challenge-platform') ||",
     replace: 'false ||',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A bot challenge must be reported rather than scanned as if it were the app',
   },
   {
     file: 'src/tools/interstitial.ts',
     find: 'if (observed.passwords > 0 && observed.interactive < 15) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A sign-in page must not be mistaken for the application behind it',
   },
   {
     file: 'src/tools/crawl.ts',
     find: 'if (response.status >= 500) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An unreachable robots.txt must refuse the crawl, not grant permission',
   },
   {
     file: 'src/tools/crawl.ts',
     find: '      disallowed.push(next.url);',
     replace: '      // disallow ignored',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A path disallowed by robots.txt must be skipped and reported',
   },
   {
     file: 'src/tools/crawl.ts',
     find: "return (byPrefix.get(key)?.size ?? 0) >= minVariants ? '{slug}' : segment;",
     replace: 'return segment;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Slug segments must be induced, or every product page is its own template',
   },
   {
     file: 'src/tools/reveal.ts',
     find: 'if (rect.right <= 0 && rect.left < -1_000) continue;',
     replace: '// visually-hidden check removed',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A control parked off-screen must count as hidden, or focus reveals nothing',
   },
   {
     file: 'apps/targets.ts',
     find: 'return new RegExp(EFFECT_TAGS.readOnly);',
     replace: 'return undefined;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A production run must be narrowed to read-only tests, not left unfiltered',
   },
   {
     file: 'src/tools/heal.ts',
     find: '  if (matches === 1) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A selector that still resolves must win outright, not be re-scored',
   },
   {
     file: 'src/tools/heal.ts',
     find: '  if (matches === 0 && !sameOrigin(url, baseline.url)) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A baseline must never be matched against a different origin',
   },
   {
     file: 'src/tools/heal.ts',
     find: '  if (!ranked.decisive) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A heal that is too close to call must be refused, not resolved by rank',
   },
   {
     file: 'src/tools/heal.ts',
     find: '  if (isStableId(fingerprint.id)) rungs.push(`#${fingerprint.id}`);',
     replace: '  if (fingerprint.id !== null) rungs.push(`#${fingerprint.id}`);',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A framework-generated id must not be proposed as the replacement selector',
   },
   {
     file: 'src/tools/heal.ts',
     find: '  if (found > 1) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A baseline must not be taken from a selector that matches several elements',
   },
   {
     file: 'src/qe/gate.ts',
     find: 'risks.push(`${healed.length} locator(s) healed`);',
     replace: '// mutated: healed locators no longer surface',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A healed locator must not pass unmentioned',
   },
   {
     file: 'src/qe/gate.ts',
     find: 'blockers.push(`${misdirected.length} locator(s) resolved against the wrong origin`);',
     replace: '// mutated: wrong-origin baselines no longer block',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A baseline used against the wrong origin must block the release',
   },
   {
     file: 'src/qe/gate.ts',
     find: 'risks.push(`${unresolved.length} locator(s) could not be resolved or healed`);',
     replace: '// mutated: unresolved locators no longer surface',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A locator that could neither resolve nor heal must be reported',
   },
   {
     file: 'src/qe/baselines.ts',
     find: '  if (parsed.version !== FORMAT_VERSION) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A baseline file in an unknown format must be refused, not read as empty',
   },
   {
     file: 'src/qe/baselines.ts',
     find: "  const safe = name.replace(/[^a-z0-9]+/gi, '-').slice(0, 120);",
     replace: '  const safe = name;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A test title must not be able to steer where its journal is written',
   },
   {
     file: 'src/qe/baselines.ts',
     find: '  return `${path}::${selector}`;',
     replace: '  return `${url}::${selector}`;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'One baseline must serve every environment, not be recaptured per host',
   },
   {
     file: 'src/qe/baselines.ts',
     find: '  for (const key of [...baselines.keys()].sort()) sorted[key] = baselines.get(key)!;',
     replace: '  for (const key of baselines.keys()) sorted[key] = baselines.get(key)!;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A recaptured baseline file must stay diffable, or no heal can be reviewed',
   },
   {
     file: 'src/fixtures/harness.ts',
     find: '          if (captureBaselines) captured.set(key, await captureBaseline(page, selector));',
     replace: '          captured.set(key, await captureBaseline(page, selector));',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Baselines must only be captured when a run explicitly asks for it',
   },
   {
     file: 'src/tools/page-scanner.ts',
     find: "            el.scrollIntoView({ block: 'center', inline: 'center' });",
     replace: '            // mutated: hit-test where the element happens to be sitting',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Occlusion must be judged after scrolling, because Playwright scrolls before clicking',
   },
   {
     file: 'src/tools/page-scanner.ts',
     find: '      window.scrollTo(scrolledFrom.x, scrolledFrom.y);',
     replace: '      // mutated: scroll position left wherever the scan ended',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A read-only scan must leave the page at the scroll position it found it',
   },
   {
     file: 'src/tools/accessible-name.ts',
     find: '    clean(parts.imageAlt)?.slice(0, 80) ??',
     replace: '',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An image-only link must be named by its image alt, as every browser names it',
   },
   {
     file: 'src/tools/accessible-name.ts',
     find: '    clean(parts.value) ??',
     replace: '',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A submit input must be named by its value, which is its only label',
   },
   {
     file: 'src/tools/reveal.ts',
     find: '    const stillHoverOnly = claim.signatures.filter((signature) => !withoutHover.has(signature));',
     replace: '    const stillHoverOnly = claim.signatures;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A hover reveal must disappear when the hover stops, or it arrived on its own',
   },
   {
     file: 'src/tools/heal.ts',
     find: '    if (conflicts.length === 0) {',
     replace: '    if (true) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A selector resolving to a contradicting element must be reported, not called intact',
   },
   {
     file: 'src/tools/heal.ts',
     find: '    if (index < 0) {',
     replace: '    if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A selector resolving to a hidden element must not be reported as healthy',
   },
   {
     file: 'src/tools/heal.ts',
     find: '    if (count === 1) return rung;',
     replace: '    return rung;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A proposed selector must resolve to exactly one element',
   },
   {
     file: 'src/qe/gate.ts',
     find: 'risks.push(`${drifted.length} locator(s) resolve to something that changed`);',
     replace: '// mutated: drift no longer surfaces',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A locator that drifted must reach the gate',
   },
   {
     file: 'src/tools/page-scanner.ts',
     find: "        audience: ['automation'],",
     replace: "        audience: ['product', 'automation'],",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An ambiguous selector must not be put in front of a product owner as a defect',
   },
   {
     file: 'src/tools/page-scanner.ts',
     find: "      audience: ['recon'],",
     replace: "      audience: ['product'],",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An unscanned frame is a declared blind spot, not a defect in the product',
   },
   {
     file: 'src/tools/probe.ts',
     find: '  if (zoom.horizontalOverflow) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A reflow failure must be reported as a product defect, not buried in the map',
   },
   {
     file: 'src/tools/probe.ts',
     find: "    .then((): Settling => 'settled')",
     replace: "    .then((): Settling => 'timed-out')",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A settled page must not be reported as an incomplete inventory',
   },
   {
     file: 'src/tools/page-scanner.ts',
     find: "    ...(options.settled === 'timed-out'",
     replace: '    ...(false',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An inventory taken before the page settled must declare itself a floor',
   },
   {
@@ -626,18 +713,21 @@ const MUTATIONS: Mutation[] = [
     // so the mutation carrying this rule has to remove the networkidle wait.
     find: '  const settledTo: Settling = await page',
     replace: '  const settledTo: Settling = await Promise.resolve()',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Content a page adds after load must still reach the map',
   },
   {
     file: 'src/quality/assertions.ts',
     find: '    if (writes && drivesPage && !checksTheWire) {',
     replace: '    if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A writing UI test that checks only the DOM must be refused',
   },
   {
     file: 'src/quality/assertions.ts',
     find: 'const readsBack = /\\b(?:api|request)\\.get\\s*\\(/.test(block.code);',
     replace: 'const readsBack = true;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A successful API write that is never read back must be refused',
   },
   {
@@ -646,30 +736,35 @@ const MUTATIONS: Mutation[] = [
     file: 'src/quality/assertions.ts',
     find: '      .flatMap((describe) => describe.tags);',
     replace: '      .flatMap(() => [] as string[]);',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: "A describe's effect tag must reach the tests inside it",
   },
   {
     file: 'src/quality/assertions.ts',
     find: 'tagsBetween(nameStart + nameLength, openIndex)',
     replace: 'tagsBetween(match.index, openIndex)',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A tag named in a test title must not count as a tag',
   },
   {
     file: 'src/quality/assertion-floor.ts',
     find: '    if (calls.length === 0) {',
     replace: '    if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A test that asserts nothing must be refused, whatever stack it is written in',
   },
   {
     file: 'src/quality/assertion-floor.ts',
     find: '    if (unguarded.length === 0) {',
     replace: '    if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A test whose every assertion is inside a branch must be refused',
   },
   {
     file: 'src/quality/assertion-floor.ts',
     find: '  return parts.length > 0 && parts.every((part) => LITERAL.test(part.trim()));',
     replace: '  return false;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An assertion on literals alone must be refused — no input can falsify it',
   },
   {
@@ -678,18 +773,21 @@ const MUTATIONS: Mutation[] = [
     file: 'src/quality/assertion-floor.ts',
     find: '    if (/\\.each\\b/.test(declaration[0])) {',
     replace: '    if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A table-driven case must be read from its second argument list, not from its table',
   },
   {
     file: 'src/quality/assertion-floor.ts',
     find: '    if (/\\.(?:skip|todo|fixme)\\b/.test(declaration[0])) {',
     replace: '    if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A skipped declaration must not be judged — it never ran, so it never passed',
   },
   {
     file: 'src/fixtures/probes.ts',
     find: '  const delta = parsedStep !== null && parsedStep > 0 ? parsedStep : 1;',
     replace: '  const delta = 1;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A boundary neighbour must be one step away, not one unit',
   },
   {
@@ -698,30 +796,35 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/test-ideas.ts',
     find: "  const authenticates = elements.some((element) => element.type === 'password');",
     replace: '  const authenticates = false;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A credential attempt must be left untagged so it runs on local only',
   },
   {
     file: 'src/qe/test-ideas.ts',
     find: "  if (type === 'password') return ideas;",
     replace: '',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A password field must never be handed a list of values to type',
   },
   {
     file: 'src/qe/test-ideas.ts',
     find: "  return endpoint.method === 'GET' && endpoint.response.length > 0;",
     replace: "  return endpoint.method === 'GET';",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A bodiless GET must not be offered as the read that proves a write',
   },
   {
     file: 'src/qe/test-ideas.ts',
     find: '  if (predatesFormat(scan)) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A scan in the old format must be refused out loud, not read as a thin page',
   },
   {
     file: 'src/qe/test-ideas.ts',
     find: '    if (seen.has(key)) return false;',
     replace: '    if (seen.size < 0) return false;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A case shared by two controls must be printed once',
   },
   {
@@ -729,30 +832,35 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/shell-guard.ts',
     find: '      if (GIT_WRITE.test(command)) {',
     replace: '      if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A git write by an agent must be refused',
   },
   {
     file: 'src/qe/shell-guard.ts',
     find: '      if (NESTED_RUN.test(command)) {',
     replace: '      if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A role run started from inside a run must be refused',
   },
   {
     file: 'src/qe/shell-guard.ts',
     find: '      if (SECRETS.test(command)) {',
     replace: '      if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Reading .env or a credential store from the shell must be refused',
   },
   {
     file: 'src/qe/shell-guard.ts',
     find: '        if (value !== scope.environment) {',
     replace: '        if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A test run pointed at an environment other than the run’s must be refused',
   },
   {
     file: 'src/qe/shell-guard.ts',
     find: '        if (LOOPBACK.has(host) || hosts.has(host) || notAHost(host)) continue;',
     replace: '        continue;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A host outside the app and its extraHosts must be refused',
   },
   {
@@ -760,18 +868,21 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/run-gate.ts',
     find: '    input.environment === null ? {} : { TEST_ENV: input.environment };',
     replace: '    {};',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Every spec the gate runs must run in the run’s environment',
   },
   {
     file: 'src/qe/run-gate.ts',
     find: '          HARNESS_RESULTS_FILE: `${input.runDir}/results.json`,',
     replace: '',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The gate must not write over the suite results the release gate reads',
   },
   {
     file: 'src/qe/run-gate.ts',
     find: '  if (gatePassed(record)) return null;',
     replace: '  if (false) return null;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A passed gate must hand nothing to an investigator',
   },
   {
@@ -780,6 +891,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/run-gate.ts',
     find: '    input.harnessRoot === undefined ? path : posix(join(input.harnessRoot, path));',
     replace: '    path;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks:
       'A subject run must be gated by the harness’s own scripts, not by a path that is not there',
   },
@@ -787,48 +899,56 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/run-target.ts',
     find: '  const extra = registered.extraHosts.map((host) => host.toLowerCase());',
     replace: '  const extra: string[] = [];',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The hosts an app config allows must reach the run',
   },
   {
     file: 'src/qe/run-target.ts',
     find: "    problems.push('--app without --env: a run has no default environment');",
     replace: '    // mutated: an app with no environment resolves silently',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A run with no environment must be refused, not given a default',
   },
   {
     file: 'src/qe/run-lock.ts',
     find: '  if (!alive(existing.pid)) return { take: true, replacedStale: existing };',
     replace: '  return { take: true, replacedStale: existing };',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A second run must be refused while the first is alive',
   },
   {
     file: 'src/qe/readiness.ts',
     find: '    NEEDS_A_TARGET.has(request.role) &&',
     replace: '    false &&',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A role that tests a deployment must name its app and environment',
   },
   {
     file: 'src/qe/readiness.ts',
     find: '  if (changedSince.length === 0) return null;',
     replace: '  return null;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A design older than the app’s changes must be warned about',
   },
   {
     file: 'src/qe/tool-hook.ts',
     find: '        if (decision.allowed || toolName === null) return { continue: true };',
     replace: '        return { continue: true };',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A refused tool call must reach the SDK as a deny',
   },
   {
     file: 'src/qe/tool-hook.ts',
     find: 'allowed: false,\n        reason: `the guard failed to decide',
     replace: 'allowed: true,\n        reason: `the guard failed to decide',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A guard that throws must refuse the call, not allow it',
   },
   {
     file: 'src/agents/compose.ts',
     find: '  if (skills.length === 0) return prompt;',
     replace: '  return prompt;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A role’s declared skills must reach its prompt as text',
   },
   {
@@ -838,6 +958,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/agents/subject-prompt.ts',
     find: '  return match === null ? null : (match[1] as SubjectLevel);',
     replace: "  return 'unit';",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A subject run’s level must come from its role, not fall back to the unit definition',
   },
   {
@@ -846,12 +967,14 @@ const MUTATIONS: Mutation[] = [
     // run told there is no browser has been told its own level is out of scope.
     find: "  const browser =\n    level === 'e2e'\n      ? ''\n      : `",
     replace: "  const browser =\n    false\n      ? ''\n      : `",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A role whose level is the browser must not be told there is no browser',
   },
   {
     file: 'src/agents/subject-prompt.ts',
     find: '  if (level === null) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A role that works at no test level must be given no level definition',
   },
   {
@@ -860,18 +983,21 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/mutation-compare.ts',
     find: '  if (hits !== 1) return null;',
     replace: '  if (false) return null;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A mutation must apply to exactly one place, or not at all',
   },
   {
     file: 'src/qe/mutation-compare.ts',
     find: '  const known = new Set(before);\n  return after.filter((name) => !known.has(name));',
     replace: '  return [];',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A suite that stopped catching a mutation must be reported as weaker',
   },
   {
     file: 'src/cli/mutation-compare.ts',
     find: 'if (mutations.length === 0) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An empty mutation set must be refused, not scored as a perfect result',
   },
   {
@@ -880,48 +1006,56 @@ const MUTATIONS: Mutation[] = [
     file: 'src/agents/budget-line.ts',
     find: '    line.overrodeTimeout',
     replace: '    false',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An operator’s wall-clock override must be named in the banner',
   },
   {
     file: 'src/agents/budget-line.ts',
     find: '  const unmeasured = line.turns === 0 && line.stoppedBy !== null;',
     replace: '  const unmeasured = false;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A run stopped before any result must report its cost as unmeasured, not zero',
   },
   {
     file: 'src/agents/models.ts',
     find: '    timeoutMs: declaredSeconds * 1000,',
     replace: '    timeoutMs: 180_000,',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A role’s declared wall clock must become its limit',
   },
   {
     file: 'src/qe/readiness.ts',
     find: '  if (path === undefined) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A coder with no design must not start',
   },
   {
     file: 'src/qe/readiness.ts',
     find: '  if (reading.cases === 0) return',
     replace: '  if (false) return',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A design that lists no cases must not start a coder',
   },
   {
     file: 'src/qe/report.ts',
     find: "  if (report.report === 'test-design' && report.cases.length === 0) {",
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A test design with no cases must be refused by check-report',
   },
   {
     file: 'src/qe/run-gate.ts',
     find: '      if (appSpecs.length > 0) {',
     replace: '      if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Every app spec a coder changed must be fault-checked after the run',
   },
   {
     file: 'src/qe/run-gate.ts',
     find: "      problems.push('test-planner wrote no design file under apps/<app>/designs/');",
     replace: '      // mutated: a planner run with no design passes',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A planner run that wrote no design file must fail its gate',
   },
   {
@@ -929,24 +1063,28 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/run-worktree.ts',
     find: "  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));",
     replace: '  return true;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A path outside a run worktree must not count as inside it',
   },
   {
     file: 'src/qe/run-worktree.ts',
     find: '  return normalise(checkout) === normalise(base);',
     replace: '  return true;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Linked modules must be refused when the lockfile differs from the base commit',
   },
   {
     file: 'src/qe/file-guard.ts',
     find: '        if (!insideDir(value, root)) {',
     replace: '        if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A file tool must not reach outside the run’s worktree',
   },
   {
     file: 'src/qe/file-guard.ts',
     find: '        if (SECRET_FILE.test(value.trim())) {',
     replace: '        if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks:
       'A file tool must not read or edit .env, even inside the worktree — it is a person’s file',
   },
@@ -954,12 +1092,14 @@ const MUTATIONS: Mutation[] = [
     file: 'apps/targets.ts',
     find: '  return Number.isInteger(port) && port > 0 ? port : undefined;',
     replace: '  return undefined;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A run’s port must move the target, or specs look where no server listens',
   },
   {
     file: 'src/qe/run-lock.ts',
     find: '  return `artifacts/locks/${app}-${environment}.lock`;',
     replace: "  return 'artifacts/run.lock';",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Runs against different targets must not share one lock',
   },
   // The runner's refusals, caught by tests/integration/role.int.test.ts. Every one of
@@ -969,54 +1109,63 @@ const MUTATIONS: Mutation[] = [
     file: 'src/cli/role.ts',
     find: '  if (designPath !== undefined && !(await committedAt(repoRoot, designBase, designPath))) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An uncommitted design must be refused — it never reaches the worktree',
   },
   {
     file: 'src/cli/role.ts',
     find: '  if (lockfile !== null) notReady.push(lockfile);',
     replace: '  // mutated: lockfile mismatch ignored',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A run must be refused when linked modules do not match the base lockfile',
   },
   {
     file: 'src/cli/role.ts',
     find: '  if (!lock.take) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A run must be refused while another live run holds its target',
   },
   {
     file: 'src/cli/role.ts',
     find: "  if (family !== 'testing') {",
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A coding role must not run in another run’s worktree',
   },
   {
     file: 'src/cli/role.ts',
     find: '  if (!(await isRunWorktree(runRepo, reusePath))) {',
     replace: '  if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An investigator must not be pointed at a path that is not a run worktree',
   },
   {
     file: 'src/qe/facts.ts',
     find: '    if (external.counts.failing > 0) {',
     replace: '    if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Plan numbers must not be quotable while external tests are failing',
   },
   {
     file: 'src/qe/run-gate.ts',
     find: '  const place = worktree === undefined ? \'\' : ` --worktree "${posix(worktree)}"`;',
     replace: "  const place = '';",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An investigation must be pointed at the failed run’s worktree',
   },
   {
     file: 'src/qe/fault.ts',
     find: "        else outcome = corrupted > 0 ? 'survived' : 'untouched';",
     replace: "        else outcome = 'untouched';",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A spec that passes over corrupted server responses must be refused',
   },
   {
     file: 'src/qe/fault.ts',
     find: "        else if (status !== 'passed') outcome = corrupted > 0 ? 'caught' : 'inconclusive';",
     replace: "        else if (status !== 'passed') outcome = 'caught';",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A failure the fault did not cause must not count as caught',
   },
   {
@@ -1024,6 +1173,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/fixtures/harness.ts',
     find: '        if (!corruptible(route.request().resourceType())) return route.continue();',
     replace: '        return route.continue();',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Under the fault a page’s calls to its server must be corrupted',
   },
   {
@@ -1032,6 +1182,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/fixtures/api.ts',
     find: '      corrupted += 1;\n      response.writeHead',
     replace: '      response.writeHead',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Under the fault an API spec’s corrupted calls must be counted',
   },
   {
@@ -1041,6 +1192,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/driver.ts',
     find: "if (idea.tag === '@writes' && !policy.allowWrites) {",
     replace: "if (idea.tag === '@writes' && false) {",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A case that changes server state must not be offered on a read-only policy',
   },
   {
@@ -1049,6 +1201,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/driver.ts',
     find: 'if (idea.tag === null && !policy.allowWrites) {',
     replace: 'if (idea.tag === null && false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An idea whose effect was never established must not pass as a read',
   },
   {
@@ -1057,6 +1210,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/driver.ts',
     find: 'return verdict.allowed ? null : verdict.reason;',
     replace: 'return null;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A control whose label commits to something must be refused in the plan too',
   },
   {
@@ -1066,6 +1220,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/state-model.ts',
     find: 'const signatures = [...new Set(observation.fingerprints.map(controlSignature))].sort();',
     replace: 'const signatures = observation.fingerprints.map(controlSignature).sort();',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A list growing by one row must not count as a new state',
   },
   {
@@ -1074,6 +1229,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/state-model.ts',
     find: 'return this.seen.size >= maxStates;',
     replace: 'return this.seen.size > maxStates;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'The state ceiling must refuse AT the limit, not one past it',
   },
   {
@@ -1083,6 +1239,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/browser-guard.ts',
     find: 'if (states !== undefined && states.atCeiling(policy.maxStates)) {',
     replace: 'if (false && states !== undefined && states.atCeiling(policy.maxStates)) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An action past the state ceiling must be refused',
   },
   {
@@ -1092,6 +1249,7 @@ const MUTATIONS: Mutation[] = [
     find: 'lines.push(\n          `${missedLooks} look(s) could not be taken, so that count is a FLOOR',
     replace:
       'lines.push(\n          `${missedLooks} look(s) could not be taken, so that count is a total',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An undercounted state total must announce itself as a floor',
   },
   {
@@ -1101,6 +1259,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/report.ts',
     find: '    if (report.charter === undefined) {',
     replace: '    if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An exploratory session without a charter must be refused',
   },
   {
@@ -1110,6 +1269,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/report.ts',
     find: "        level: report.report === 'exploratory-session' ? 'error' : 'warning',",
     replace: "        level: 'warning',",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'In a session, a defect claim with no oracle must be an error',
   },
   {
@@ -1119,6 +1279,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/report.ts',
     find: "    if (finding.severity === 'observation' && finding.evidence !== 'direct') {",
     replace: '    if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An observation must rest on direct evidence',
   },
   {
@@ -1128,6 +1289,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/run-history.ts',
     find: 'const at = Date.parse(startedAtIso);',
     replace: 'const at = Date.now();\n  void startedAtIso;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An archive name must come from the run, not from the clock',
   },
   {
@@ -1136,6 +1298,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/run-history.ts',
     find: 'dated.sort((a, b) => b.at - a.at);',
     replace: '// mutated: input order stands in for age',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Pruning must rank runs by the timestamp in the name',
   },
   {
@@ -1144,6 +1307,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/run-history.ts',
     find: '  if (match === null) return null;',
     replace: '  if (match === null) return 0;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A file that is not an archive must never be pruned',
   },
   {
@@ -1153,6 +1317,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/run-history.ts',
     find: 'Number.isFinite(keepCount) ? Math.max(0, Math.trunc(keepCount)) : 0',
     replace: 'keepCount',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A negative keep count must keep nothing, not all but the last few',
   },
   {
@@ -1162,6 +1327,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: 'if (parsed.hash !== recomputed) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks:
       'An edited payload must be caught by the row carrying a hash its contents do not produce',
   },
@@ -1169,6 +1335,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: 'if (parsed.prev !== expectedPrev) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks:
       'An edit that repairs its own row hash must still be caught by the next row pointing at the old one',
   },
@@ -1176,6 +1343,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: 'if (parsed.seq !== expectedSeq) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A row removed, reordered or inserted must be caught by the sequence it leaves behind',
   },
   {
@@ -1185,6 +1353,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: '.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));',
     replace: ';',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Two payloads differing only in key order must hash the same',
   },
   {
@@ -1193,6 +1362,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: "return { verdict: 'COULD NOT CHECK', because: `line ${i + 1} ${parsed}` };",
     replace: "return { verdict: 'FAIL', row: i + 1, because: `line ${i + 1} ${parsed}` };",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A line that cannot be read must be COULD NOT CHECK, never tampering',
   },
   {
@@ -1202,12 +1372,14 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/housekeeping.ts',
     find: 'if (!inArchitecture.has(id)) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A requirement defined but named by no build step must be reported as an orphan',
   },
   {
     file: 'src/qe/housekeeping.ts',
     find: 'if (seen.has(id)) faults.push(`${id} is defined more than once in the register`);',
     replace: 'if (false) faults.push(`${id} is defined more than once in the register`);',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An id defined twice must be reported, because ids here are permanent',
   },
   {
@@ -1216,6 +1388,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/housekeeping.ts',
     find: "return ['no requirement ids found in the register — the check cannot say anything'];",
     replace: 'return [];',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A register that parses to nothing must not be reported as a sound specification',
   },
   {
@@ -1224,6 +1397,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/housekeeping.ts',
     find: 'const BARE_REFERENCE = /\\b[A-Z]{2,5}-\\d+\\b/g;',
     replace: 'const BARE_REFERENCE = /^never-matches$/g;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks:
       'A stale requirement id on the flow page must be reported, since that page is read by whoever can least check it',
   },
@@ -1232,6 +1406,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/housekeeping.ts',
     find: "'PLAN.md changed, so a batch is being presented -- has the honesty-check skill run ' +",
     replace: "'' +",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks:
       'A batch being presented must be asked whether the honesty-check skill has run against it',
   },
@@ -1242,18 +1417,21 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: 'if (claim.foundPath === null) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A run that wrote no record at all must fail',
   },
   {
     file: 'src/qe/ledger.ts',
     find: 'if (claim.foundPath !== claim.declaredPath) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A record written somewhere other than the declared path must fail the run',
   },
   {
     file: 'src/qe/ledger.ts',
     find: 'if (claim.text === null) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A record that exists but cannot be read must fail the run, not excuse it',
   },
   {
@@ -1261,6 +1439,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: 'if (chain.rows === 0 && claim.changedPaths.length > 0) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A run that changed paths and recorded nothing must fail',
   },
   {
@@ -1271,6 +1450,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: 'if (chain.rows === 0 && claim.changedPaths.length > 0) {',
     replace: 'if (chain.rows === 0 && claim.changedPaths.length === 0) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Whether an empty record is acceptable must be decided by what the run changed',
   },
   {
@@ -1280,18 +1460,21 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: 'if (!chain.closed && (chain.rows > 0 || claim.changedPaths.length > 0)) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A record cut short must fail the run, however many rows survive',
   },
   {
     file: 'src/qe/ledger.ts',
     find: 'if (closing !== null && closing.closes !== lines.length) {',
     replace: 'if (false) {',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A closing row that disagrees with how many rows are present must fail',
   },
   {
     file: 'src/qe/ledger.ts',
     find: 'if (extra.length > 0) return',
     replace: 'if (false) return',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Content added to a committed row outside the hashed fields must be refused',
   },
   {
@@ -1300,6 +1483,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: 'rowHash(parsed.seq, parsed.prev, parsed.payload, parsed.closes ?? null)',
     replace: 'rowHash(parsed.seq, parsed.prev, parsed.payload)',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks:
       'The verifier must hash the closing marker, or a closing row can be demoted to an ordinary one',
   },
@@ -1309,6 +1493,7 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/housekeeping.ts',
     find: 'const inArchitecture = referencedIds(buildOrder);',
     replace: 'const inArchitecture = referencedIds(sources.architecture);',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A requirement has a home only when a build step names it, not when prose mentions it',
   },
   {
@@ -1317,12 +1502,14 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/run-record.ts',
     find: "if (state.state === 'closed') return 'the record is already closed; a closed record is final';",
     replace: 'if (false) return undefined;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A closed record must refuse further rows, or its own count becomes a lie',
   },
   {
     file: 'src/qe/run-record.ts',
     find: "  if (state.state === 'new') return 'there is no record to close';",
     replace: '  if (false) return undefined;',
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'Closing a record that was never opened must be refused, not invented',
   },
   {
@@ -1332,7 +1519,43 @@ const MUTATIONS: Mutation[] = [
     file: 'src/qe/ledger.ts',
     find: "return { state: check.closed ? 'closed' : 'open', last: parsed };",
     replace: "return { state: 'open', last: parsed };",
+    source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'A record that has closed must read as closed, not as one still open for writing',
+  },
+  {
+    file: 'src/quality/tdd-gate.ts',
+    find: "  if (input.addedTestsOutcome === 'red') {",
+    replace: "  if (input.addedTestsOutcome !== 'not-run') {",
+    source: 'Claude Opus 5 (the test-first rule, 2026-11-30)',
+    breaks: 'A newly added test that passes must be refused, not read as a red bar',
+  },
+  {
+    file: 'src/quality/tdd-gate.ts',
+    find: "      verdict: 'COULD NOT CHECK',",
+    replace: "      verdict: 'PASS',",
+    source: 'Claude Opus 5 (the test-first rule, 2026-11-30)',
+    breaks: 'An added test nothing ran must be COULD NOT CHECK, never a pass',
+  },
+  {
+    file: 'src/quality/tdd-gate.ts',
+    find: "      .filter((exemption) => exemption.reason.trim() !== '')",
+    replace: '      .filter(() => true)',
+    source: 'Claude Opus 5 (the test-first rule, 2026-11-30)',
+    breaks: 'A blank exemption reason must not excuse a test, or the opt-out is silent again',
+  },
+  {
+    file: 'src/quality/tdd-gate.ts',
+    find: "    return typeof path === 'string' && typeof reason === 'string' && reason.trim() !== '';",
+    replace: "    return typeof path === 'string';",
+    source: 'Claude Opus 5 (the test-first rule, 2026-11-30)',
+    breaks: 'An exemption entry declaring no reason must not parse as an exemption',
+  },
+  {
+    file: 'src/quality/mutation-provenance.ts',
+    find: "    if (source.trim() === '') tally.missing += 1;",
+    replace: "    if (source === '') tally.missing += 1;",
+    source: 'Claude Opus 5 (the provenance field, 2026-11-30)',
+    breaks: 'A whitespace-only source must count as missing, not as a declared source',
   },
 ];
 
@@ -1406,6 +1629,8 @@ No rule has been declared for these, so nothing has shown that anything in them`
 A mutation score is not a coverage figure. ${MUTATIONS.length} rules over ` +
       `${sources.length - bare.length} of ${sources.length} files is what a full sweep scores.`,
   );
+  console.log('');
+  console.log(describeProvenance(tallyProvenance(MUTATIONS.map((mutation) => mutation.source))));
 }
 
 if (process.argv.includes('--coverage')) {

@@ -142,6 +142,41 @@ bitten was `subject-fault-check`, where a hang meant the `finally` never ran and
 subject's entry point sat mutated on disk — which is why that command now bounds every
 wait rather than trusting the loop to come back.
 
+### 9. The set has a `source` field, because "it has an author" was true and unmeasured
+
+Section 1 has said since it was written that a hand-written set measures the author's model of the
+code. It was a caveat a reader had to remember. Since 2026-11-30 it is a field: every entry in
+`src/cli/mutate.ts` declares `source`, and `npm run mutate -- --coverage` prints how many trace to
+a requirement id rather than naming only their author.
+
+**The first reading was 0 of 186.** Every rule in the harness set names only the model that wrote
+it. That is not a defect count — it is the size of the blind spot section 1 describes, printed
+instead of recalled. The field exists so it can be reduced deliberately.
+
+### 10. Operators survey, they do not score
+
+A mechanical operator pass over the syntax tree — negate the conditional, move the boundary, empty
+the return — finds places **no** rule-level entry covers. That is the one thing a hand-written set
+structurally cannot do, because its author cannot write an entry for a rule they never considered.
+
+Its output is a list of gaps to answer, never a numerator. A syntax flip somewhere with no business
+meaning is noise, and letting it into the fraction inflates the one figure meant to be sceptical.
+So: operators propose, a person or a rule-level entry disposes, and the score stays over declared
+rules. **Not built as of 2026-11-30.**
+
+### 11. What the existing entries actually look like, measured
+
+Extracted from the 174 of 186 entries whose `breaks:` text sits on one line, on 2026-11-30:
+
+- **165 are phrased as an obligation** — "must" — of which 35 are prohibitions. Only 6 say
+  "should".
+- **The opening noun is a domain object**, never a syntactic one: _a test_, _a run_, _a role_,
+  _a selector_, _a record_, _a baseline_, _the gate_, _a skill_, _a control_.
+
+So step 2 of _Writing a new set_ is already what the set does, and this is the evidence rather than
+the intention. It also shows the gap from the other side: the nouns are harness vocabulary, and the
+files with no named domain object are the files with no entry at all.
+
 ## What else is worth measuring
 
 Mutation scoring is one instrument. These are the others, with what each buys that

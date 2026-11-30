@@ -3,6 +3,13 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  EXEMPTION_FILE,
+  parseExemptions,
+  tddVerdict,
+  type AddedTestsOutcome,
+} from '../quality/tdd-gate.js';
+import { PLAYWRIGHT_CLI } from '../tool-paths.js';
+import {
   commandsNamedIn,
   obligationsFor,
   pathsNamedIn,
@@ -178,6 +185,60 @@ if (missingSpecDoc !== undefined) {
 }
 
 /**
+ * Test-first, enforced here because this is the only chokepoint hand-written code passes.
+ *
+ * The role runner can refuse a coding agent that starts without a failing test. It says nothing
+ * about code written directly in a session, which is where most of this repository came from — so
+ * a gate living only in the role preflight would be theatre on the half that is actually producing
+ * source.
+ *
+ * Only the *newly added* test files are run, and only when no exemption is declared. "The suite is
+ * red" would be satisfied by any unrelated breakage and would let a passing new test through on
+ * someone else's failure; the question is whether these files fail for want of their own
+ * implementation. Running two files rather than the suite is also the difference between a gate
+ * that runs and one that gets bypassed for being slow.
+ */
+const addedTests = [
+  ...git('diff', '--name-only', '--diff-filter=A', 'HEAD').split('\n'),
+  ...git('ls-files', '--others', '--exclude-standard').split('\n'),
+]
+  .map((line) => line.trim())
+  .filter((path) => /^tests\/.+\.test\.ts$/.test(path));
+
+const exemptions = parseExemptions(
+  existsSync(EXEMPTION_FILE) ? readFileSync(EXEMPTION_FILE, 'utf8') : null,
+);
+const excused = new Set(exemptions.map((exemption) => exemption.path));
+const judged = addedTests.filter((path) => !excused.has(path));
+
+let addedTestsOutcome: AddedTestsOutcome = 'not-run';
+if (judged.length > 0) {
+  try {
+    execFileSync(process.execPath, [PLAYWRIGHT_CLI, 'test', ...judged], {
+      encoding: 'utf8',
+      windowsHide: true,
+      stdio: 'pipe',
+    });
+    addedTestsOutcome = 'green';
+  } catch {
+    // Non-zero covers a failed assertion and a file that cannot load at all. Both are the honest
+    // state of a test whose implementation does not exist yet, which is the case this gate is for;
+    // `src/quality/tdd-gate.ts` records why that conflation is safe in this direction.
+    addedTestsOutcome = 'red';
+  }
+}
+
+const testFirst = tddVerdict({
+  changedPaths: changedFiles(),
+  addedTestPaths: addedTests,
+  addedTestsOutcome,
+  exemptions,
+});
+if (testFirst.verdict !== 'PASS') {
+  fail(`test-first says ${testFirst.verdict}`, testFirst.because);
+}
+
+/**
  * Commands deliberately absent from the README, each with a reason.
  *
  * The alternative to a list like this is a blanket rule, and a blanket rule here would
@@ -261,6 +322,7 @@ if (FAILURES.length > 0) {
   console.log('  ✓ every repo path named in a tracked .md exists');
   console.log('  ✓ every command and every skill is documented somewhere findable');
   console.log('  ✓ every requirement id is defined once and has a build step');
+  console.log('  ✓ no newly added test passes on the tree it arrives with');
   console.log(`  ✓ PLAN.md is current — ${planStatus.reason}\n`);
 }
 

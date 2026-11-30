@@ -96,6 +96,22 @@ there. Prefer checking that a variable exists over reading its value. The file g
 deleting files, production writes. Ask first. **This includes `git commit` and
 `git push`: confirm with the user before either.**
 
+**8b. Test first, and the red bar is where a commit divides.** A test states the requirement the
+code is about to meet, so it is written first and seen to fail before the implementation exists.
+Because a commit-time check cannot verify a claim about the past — by then everything is green —
+the discipline is mechanical instead: `npm run precommit` runs the test files a commit **adds** and
+refuses the commit if they pass. So new work arrives as two commits, the failing test and then the
+code. A test added onto code that already works is a backfill, which is allowed and must be
+declared by naming the path and the reason in `.ai/state/tdd-exempt.json`, where both appear in
+the diff and the exemption covers that one file rather than everything beside it. `src/quality/tdd-gate.ts` holds the rule and why it is shaped this way.
+
+**8c. A mutation set is authored, so the authorship is measured.** Every rule in
+`src/cli/mutate.ts` was chosen by the agent that wrote the tests it scores, so a high score is
+consistent with a large blind spot. Each entry declares a `source`, and
+`npm run mutate -- --coverage` prints how many trace to a requirement id rather than to an author
+— it was 0 of 186 the day the field landed. `docs/mutation-evals.md` is the guide and was already
+right about this; read it before writing a set or quoting a score, as the header above says.
+
 **8. Do not recursively load the repository.** Start from structure and targeted
 search, then open exact files.
 

@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `9a7fb28` — the commit this file was last checked against. A file cannot name
+Head is `be833d0` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -1643,6 +1643,69 @@ than taken from the run, and read-only is exercised through the refusal rather t
 file permissions. Appending is still quadratic — every `note` re-reads and re-verifies the whole
 chain — which is fine at a handful of rows per run and is the next thing to bite if rows per run
 grows.
+
+### Test-first became mechanical, and the mutation set started declaring its author — 2026-11-30
+
+**The problem.** A commit-time check cannot verify a claim about the past: by the time a commit is
+prepared the implementation exists, the suite is green, and "the red bar was observed first" is
+unfalsifiable. Test-first was therefore a discipline nobody could enforce — and the session that
+adopted it had, an hour earlier, quoted the `n=1` rule and broken it in the next message.
+
+**The shape that works.** Split the work across two commits and the temporal claim becomes a
+present-tense one. `npm run precommit` now runs the test files a commit **adds** — not the suite,
+which any unrelated breakage would turn red — and refuses the commit if they pass.
+`src/quality/tdd-gate.ts` holds the decision; `tests/unit/tdd-gate.test.ts` was written and seen
+red before it existed, which is the rule's first use.
+
+- **Only the added files**, because "the suite is red" would let a passing new test through on
+  someone else's failure.
+- **`FAIL` and `COULD NOT CHECK` stay apart.** One says the test proves nothing, the other says
+  nobody looked, and a person fixes them differently.
+- **The refusal names which fix applies** — split the commit, or declare a backfill — on the
+  precedent of `mutation-scope.ts`, which prints both counts for the same reason.
+- **Exemptions are tracked, path-scoped and never silent.** They live in
+  `.ai/state/tdd-exempt.json` as a path and a reason, both visible in the diff. The first design
+  read an environment variable and **could not work**: the hook runs `npm run precommit` in a
+  process of its own, so a variable set beside the commit never reached the check — an exemption
+  that works only when the gate is invoked by hand works exactly when nobody is being gated. Found
+  by trying to use it. Scoping to a path fixes more than the plumbing: a blanket flag would have
+  waved through everything in the batch that carried it. A blank reason is not a reason, and a
+  missing or malformed file yields no exemptions at all, which is the strict direction.
+- **Proven live, not only in unit tests.** Removing one path from the file made the gate refuse and
+  name exactly that file; restoring it passed. A check that has never been seen to fail is not a
+  check.
+- **Verified it can give the opposite answer**: with the implementations present, the gate refused
+  this very batch and named the three test files.
+
+**Why precommit and not only the role preflight.** The preflight can refuse a coding agent that
+starts without a failing test, and says nothing about code written directly in a session — which
+is where nearly all of this repository came from. A gate living only there would be theatre on the
+half actually producing source.
+
+**Provenance.** Every entry in `src/cli/mutate.ts` now declares a `source`, and
+`npm run mutate -- --coverage` prints how many trace to a requirement id rather than naming only
+their author. **First reading: 0 of 186.** `docs/mutation-evals.md` section 1 had said since it was
+written that a hand-written set measures its author's model of the code; that was a caveat a reader
+had to remember, and it is now a printed figure.
+
+**The lesson from this batch, and it is not a flattering one.** The ruleset proposed in conversation
+as new — write the mutation before reading the tests, check every anchor resolves, never quote a
+bare score — was **already in `docs/mutation-evals.md`**, whose own entry in `CLAUDE.md` says to
+read it before writing a mutation set or quoting a score from one. Three of six proposed rules
+existed, better stated, in the document I was told to open and did not. A duplicate
+`docs/mutation-practices.md` was written and deleted. What survived the merge is what was genuinely
+new: the `source` field, the measured shape of the existing entries, and operators as a survey
+rather than a numerator.
+
+**The gate's own hole, named on the day it shipped.** It keys on newly added test _files_, so a
+test added to a file that already exists is invisible to it — and that is where most new tests go.
+Closing it means diffing test titles against `HEAD` and running only the new ones. Until then the
+rule binds on new modules and is a discipline everywhere else, which is strictly more than the
+nothing that preceded it, and strictly less than the rule says.
+
+**Not done.** The operator survey (`mutation-evals` item 10) is not built. The one-hop definition
+of "touched" — a change plus its callers and callees, which `repomap.ts` already computes and
+`mutation-scope.ts` does not use — is agreed and not yet wired. Both are the next pieces.
 
 ### The specification gate reported a claim it did not measure — 2026-11-30
 

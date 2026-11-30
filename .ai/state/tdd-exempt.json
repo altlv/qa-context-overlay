@@ -1,0 +1,14 @@
+[
+  {
+    "path": "tests/integration/run-record.int.test.ts",
+    "reason": "written 2026-11-30 before the test-first rule was adopted later the same day; the record wiring it covers predates the rule"
+  },
+  {
+    "path": "tests/unit/tdd-gate.test.ts",
+    "reason": "bootstrap — the gate cannot enforce its own introduction. It was written and seen failing before src/quality/tdd-gate.ts existed, which the plan records"
+  },
+  {
+    "path": "tests/unit/mutation-provenance.test.ts",
+    "reason": "bootstrap — same batch as the gate, written and seen failing before src/quality/mutation-provenance.ts existed, and so arriving alongside it"
+  }
+]
