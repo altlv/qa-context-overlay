@@ -57,8 +57,9 @@ async function documentSaying(
 
 test.describe('the housekeeping gate', () => {
   test('should pass on the tree as it stands', async () => {
-    // If this ever fails, the repo has real drift and the message names the file.
-    const run = await precommit();
+    // If this ever fails, the repo has real drift and the message names the file. The test-first
+    // half is skipped on purpose: it refuses a tree mid-cycle, which is not drift.
+    const run = await precommit(['--no-test-first']);
     expect(run.code, `precommit refused the current tree:\n${run.stdout}`).toBe(0);
   });
 
@@ -66,7 +67,7 @@ test.describe('the housekeeping gate', () => {
     // The drift this exists for: a document telling a reader to run something renamed.
     const doc = await documentSaying('Run `npm run definitely-not-a-real-script`.\n');
     try {
-      const run = await precommit([doc.path]);
+      const run = await precommit([doc.path, '--no-test-first']);
       expect(run.code, 'a dead command in a document must fail the gate').toBe(1);
       expect(run.stdout).toContain('definitely-not-a-real-script');
     } finally {
@@ -79,7 +80,7 @@ test.describe('the housekeeping gate', () => {
     // repo, and nothing would have noticed a document still naming the old one.
     const doc = await documentSaying('See `src/agents/roles/investigator.ts`.\n');
     try {
-      const run = await precommit([doc.path]);
+      const run = await precommit([doc.path, '--no-test-first']);
       expect(run.code, 'a stale path in a document must fail the gate').toBe(1);
       expect(run.stdout).toContain('src/agents/roles/investigator.ts');
     } finally {
@@ -93,7 +94,7 @@ test.describe('the housekeeping gate', () => {
     // was five of the six findings on this command's very first run.
     const doc = await documentSaying('Import from `src/fixtures/harness.js`.\n');
     try {
-      const run = await precommit([doc.path]);
+      const run = await precommit([doc.path, '--no-test-first']);
       expect(
         run.code,
         `the NodeNext .js convention must not be reported as a dead path:\n${run.stdout}`,
@@ -108,7 +109,7 @@ test.describe('the housekeeping gate', () => {
     // enough to ignore, which is the failure mode of every detector here.
     const doc = await documentSaying('Each app has `apps/<app>/coverage.md`.\n');
     try {
-      const run = await precommit([doc.path]);
+      const run = await precommit([doc.path, '--no-test-first']);
       expect(run.code, `a placeholder must not be treated as a path:\n${run.stdout}`).toBe(0);
     } finally {
       await doc.cleanup();

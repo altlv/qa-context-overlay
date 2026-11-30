@@ -2,13 +2,8 @@ import '../env.js';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  EXEMPTION_FILE,
-  parseExemptions,
-  tddVerdict,
-  type AddedTestsOutcome,
-} from '../quality/tdd-gate.js';
-import { PLAYWRIGHT_CLI } from '../tool-paths.js';
+import { tddVerdict, type SensitivityOutcome } from '../quality/tdd-gate.js';
+import { probeWithoutChange } from '../quality/red-bar-run.js';
 import {
   commandsNamedIn,
   obligationsFor,
@@ -198,6 +193,19 @@ if (missingSpecDoc !== undefined) {
  * implementation. Running two files rather than the suite is also the difference between a gate
  * that runs and one that gets bypassed for being slow.
  */
+/**
+ * The canary in `precommit.int.test.ts` asserts the gate passes on the tree as it stands, and that
+ * question is about documentation drift. The test-first gate answers a different one — is this tree
+ * ready to be handed over — and it rightly refuses a tree in the middle of a cycle, with the test
+ * written and the implementation beside it. Coupling the two turned the whole suite red during the
+ * ordinary loop the gate exists to encourage, which is worse than the drift it catches.
+ *
+ * So the canary skips this half, and nothing is lost: the gate's own rules are covered by
+ * `tests/unit/tdd-gate.test.ts` and by four mutations. The hook passes no arguments, so the path
+ * that actually gates a handover always runs it.
+ */
+const skipTestFirst = process.argv.includes('--no-test-first');
+
 const addedTests = [
   ...git('diff', '--name-only', '--diff-filter=A', 'HEAD').split('\n'),
   ...git('ls-files', '--others', '--exclude-standard').split('\n'),
@@ -205,37 +213,30 @@ const addedTests = [
   .map((line) => line.trim())
   .filter((path) => /^tests\/.+\.test\.ts$/.test(path));
 
-const exemptions = parseExemptions(
-  existsSync(EXEMPTION_FILE) ? readFileSync(EXEMPTION_FILE, 'utf8') : null,
-);
-const excused = new Set(exemptions.map((exemption) => exemption.path));
-const judged = addedTests.filter((path) => !excused.has(path));
-
-let addedTestsOutcome: AddedTestsOutcome = 'not-run';
-if (judged.length > 0) {
-  try {
-    execFileSync(process.execPath, [PLAYWRIGHT_CLI, 'test', ...judged], {
-      encoding: 'utf8',
-      windowsHide: true,
-      stdio: 'pipe',
-    });
-    addedTestsOutcome = 'green';
-  } catch {
-    // Non-zero covers a failed assertion and a file that cannot load at all. Both are the honest
-    // state of a test whose implementation does not exist yet, which is the case this gate is for;
-    // `src/quality/tdd-gate.ts` records why that conflation is safe in this direction.
-    addedTestsOutcome = 'red';
-  }
+/**
+ * The reading comes from a tree *without* this batch's changes, not from the tree as it arrives.
+ *
+ * Running the added tests here would only confirm they pass with the implementation present,
+ * which is what the green step of test-first is for and proves nothing about the test. The
+ * question is whether each one can fail, and only a tree without the change can answer it.
+ */
+let outcome: SensitivityOutcome = 'not-run';
+let how = 'the probe did not run';
+if (addedTests.length > 0 && !skipTestFirst) {
+  const reading = probeWithoutChange(addedTests);
+  outcome = reading.outcome;
+  how = reading.how;
 }
 
 const testFirst = tddVerdict({
   changedPaths: changedFiles(),
   addedTestPaths: addedTests,
-  addedTestsOutcome,
-  exemptions,
+  outcomeWithoutChange: outcome,
 });
-if (testFirst.verdict !== 'PASS') {
-  fail(`test-first says ${testFirst.verdict}`, testFirst.because);
+if (!skipTestFirst && testFirst.verdict !== 'PASS') {
+  // `how` goes out beside the verdict: a reader deciding whether to trust a red bar needs to know
+  // whether an assertion failed or the subject was simply absent.
+  fail(`test-first says ${testFirst.verdict}`, `${testFirst.because}. The probe reported: ${how}`);
 }
 
 /**
@@ -322,7 +323,11 @@ if (FAILURES.length > 0) {
   console.log('  ✓ every repo path named in a tracked .md exists');
   console.log('  ✓ every command and every skill is documented somewhere findable');
   console.log('  ✓ every requirement id is defined once and has a build step');
-  console.log('  ✓ no newly added test passes on the tree it arrives with');
+  // Never a tick for a check that did not run: a skipped half reporting a pass is the false
+  // pass this whole command exists to prevent.
+  console.log(
+    skipTestFirst ? '  — test-first NOT CHECKED (--no-test-first)' : `  ✓ test-first: ${how}`,
+  );
   console.log(`  ✓ PLAN.md is current — ${planStatus.reason}\n`);
 }
 

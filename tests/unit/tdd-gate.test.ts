@@ -1,204 +1,149 @@
 import { test, expect } from '@playwright/test';
-import { parseExemptions, tddVerdict } from '../../src/quality/tdd-gate.js';
+import { tddVerdict } from '../../src/quality/tdd-gate.js';
 
 /**
  * The gate that makes test-first mechanical instead of remembered.
  *
- * **The rule it enforces, in one sentence:** a newly added test that *passes* on the tree it
- * arrives with states no requirement the code did not already meet, so it is refused. Observing
- * the red bar stops being a discipline I might skip and becomes the condition of committing.
+ * **What it asks, in one sentence:** does each newly added test fail when this batch's source
+ * changes are absent? If it passes without them, it states no requirement the code did not already
+ * meet, and it is refused.
  *
- * Why a gate at all rather than a convention: this repository's own `HANDOFF.md` says advice with
- * no gate gets skipped, and the session that adopted test-first quoted the `n=1` rule and broke it
- * in the next message. The honest conclusion was that nothing crosses sessions except files that
- * load every time and checks that fail. This is the check.
+ * **Why that question and not the commit's shape.** Until 2026-12-01 this gate refused a batch in
+ * which an added test passed while source changed, and told the author to land the test in a
+ * separate commit first. That was the wrong instrument, and the reasoning behind it was circular:
+ * the shape of a commit is chosen *after* the work, so any finished batch — code written first,
+ * tests written after — can be sliced into a tests commit and a code commit, and checking out the
+ * first will show red every time. A history in that shape is reproducible from work done in
+ * exactly the wrong order, so it is evidence about the slicing, not about the work.
+ *
+ * What *can* be measured is whether the test needs the implementation. That is one run against a
+ * tree without the change, and it is what the outcome handed in now reports. It is strictly
+ * stronger than the old rule, which refused a genuinely sensitive test for being packaged
+ * together, and never once checked whether the test it waved through in two commits could fail.
+ *
+ * **What it still cannot measure, stated so the gate is not mistaken for the whole rule.** Nothing
+ * in the tree records *when* a test was written. Ordering in time is enforceable only where the
+ * work happens — as a precondition in a coding role's setup — and verifiable only from a record
+ * written while it happened. This gate is about sensitivity. The rest is `PLAN.md`'s.
  *
  * **Why it judges the added tests and not the suite.** "The suite is red" is satisfied by any
- * unrelated breakage, which would let a passing new test through on someone else's failure. The
- * question is whether *this* test fails for want of *this* implementation, so the outcome handed in
- * belongs to the added files alone.
+ * unrelated breakage, which would let a vacuous new test through on someone else's failure. The
+ * question is whether *this* test fails for want of *this* implementation.
  *
- * **Why the green case is `FAIL` and the unrun case is `COULD NOT CHECK`.** They are different
- * facts and a person fixes them differently: one says the test proves nothing, the other says
- * nobody looked. Collapsing them into one word is how a gate starts reporting a pass it did not
- * measure — the failure `docs/requirements.md` gives `VER-2` and `VER-3` their own words for.
+ * **Why green is `FAIL` and unrun is `COULD NOT CHECK`.** Different facts, fixed differently: one
+ * says the test proves nothing, the other says nobody looked. Collapsing them is how a gate starts
+ * reporting a pass it did not measure — the failure `docs/requirements.md` gives `VER-2` and
+ * `VER-3` separate words for.
  */
 
 const base = {
   changedPaths: ['src/quality/thing.ts', 'tests/unit/thing.test.ts'],
   addedTestPaths: ['tests/unit/thing.test.ts'],
-  addedTestsOutcome: 'red' as const,
-  exemptions: [],
+  outcomeWithoutChange: 'red' as const,
 };
 
-test.describe('a newly added test', () => {
-  test('should be refused when it passes on the tree it arrives with', () => {
-    const verdict = tddVerdict({ ...base, addedTestsOutcome: 'green' });
+test.describe('an added test, measured against a tree without the change', () => {
+  test('should pass when the test fails without the change, which is the red bar itself', () => {
+    const verdict = tddVerdict(base);
     expect(
       verdict.verdict,
-      'a test that passes before its implementation exists asserts something already true, so it is not a safety net for work about to be done',
-    ).toBe('FAIL');
-    expect(verdict.because).toContain('tests/unit/thing.test.ts');
-  });
-
-  test('should be accepted when it fails, which is the red bar observed', () => {
-    expect(tddVerdict(base).verdict).toBe('PASS');
-  });
-
-  test('should be COULD NOT CHECK when nothing ran it, never a pass', () => {
-    const verdict = tddVerdict({ ...base, addedTestsOutcome: 'not-run' });
-    expect(
-      verdict.verdict,
-      'an unrun test is unmeasured, and unmeasured must not read as verified',
-    ).toBe('COULD NOT CHECK');
-  });
-});
-
-test.describe('what the gate does not govern', () => {
-  test('should pass a commit that adds no test, since it has nothing to judge', () => {
-    const verdict = tddVerdict({
-      changedPaths: ['src/quality/thing.ts'],
-      addedTestPaths: [],
-      addedTestsOutcome: 'not-run',
-      exemptions: [],
-    });
-    expect(
-      verdict.verdict,
-      'the implementation half of a two-commit sequence adds no test; green is the suite’s business, not this gate’s',
+      'failing without the implementation is the whole property: the test states a requirement the code did not already meet',
     ).toBe('PASS');
   });
 
-  test('should pass a commit that touches no source and no test', () => {
-    expect(
-      tddVerdict({
-        changedPaths: ['docs/mutation-practices.md'],
-        addedTestPaths: [],
-        addedTestsOutcome: 'not-run',
-        exemptions: [],
-      }).verdict,
-    ).toBe('PASS');
-  });
-});
-
-test.describe('exemptions, which exist for tests backfilled onto old code', () => {
-  /**
-   * **Path-scoped and tracked, not an environment variable.** The first design read
-   * `TDD_RED_EXEMPT` from the environment and could not work: the pre-commit hook runs
-   * `npm run precommit` in a process of its own, so a variable set beside the commit never
-   * reaches the check. An exemption that works only when the gate is invoked by hand is an
-   * exemption that works exactly when nobody is being gated.
-   *
-   * A tracked file fixes more than the plumbing. Each exempt path is named with its reason, the
-   * pair appears in the diff where a reviewer sees it, and a test file added later is still
-   * judged — a blanket flag would have waved through everything in the batch that carried it.
-   */
-  test('should exempt a listed path, carrying its reason into the verdict', () => {
-    const verdict = tddVerdict({
-      ...base,
-      addedTestsOutcome: 'green',
-      exemptions: [
-        { path: 'tests/unit/thing.test.ts', reason: 'backfills coverage for older code' },
-      ],
-    });
-    expect(verdict.verdict).toBe('PASS');
-    expect(
-      verdict.because,
-      'an exemption nobody can read afterwards is indistinguishable from the gate not running',
-    ).toContain('backfills coverage for older code');
-  });
-
-  test('should still judge an added test that no exemption lists', () => {
-    const verdict = tddVerdict({
-      changedPaths: ['src/quality/thing.ts', 'tests/unit/a.test.ts', 'tests/unit/b.test.ts'],
-      addedTestPaths: ['tests/unit/a.test.ts', 'tests/unit/b.test.ts'],
-      addedTestsOutcome: 'green',
-      exemptions: [{ path: 'tests/unit/a.test.ts', reason: 'predates the rule' }],
-    });
-    expect(
-      verdict.verdict,
-      'exempting one file must not wave through the rest of the batch, which is what a single blanket flag did',
-    ).toBe('FAIL');
-    expect(verdict.because).toContain('tests/unit/b.test.ts');
-    expect(verdict.because).not.toContain('tests/unit/a.test.ts');
-  });
-
-  test('should not treat a blank reason as an exemption', () => {
-    expect(
-      tddVerdict({
-        ...base,
-        addedTestsOutcome: 'green',
-        exemptions: [{ path: 'tests/unit/thing.test.ts', reason: '   ' }],
-      }).verdict,
-      'a listed path with nothing said about it is a silent opt-out, the shape AUD-1 closed once already',
-    ).toBe('FAIL');
-  });
-
-  test('should ignore an exemption for a path this batch does not add', () => {
-    expect(
-      tddVerdict({
-        ...base,
-        addedTestsOutcome: 'green',
-        exemptions: [{ path: 'tests/unit/elsewhere.test.ts', reason: 'predates the rule' }],
-      }).verdict,
-      'a stale entry must not exempt whatever happens to be added next',
-    ).toBe('FAIL');
-  });
-});
-
-test.describe('which fix the refusal names', () => {
-  /**
-   * Both are a green new test; the person does something different about each. The precedent is
-   * `src/quality/mutation-scope.ts`, which prints the covered *and* uncovered counts for the same
-   * reason — a reader who cannot tell which case they are in cannot act on the refusal.
-   */
-  test('should point at splitting the commit when source arrived with the test', () => {
-    const verdict = tddVerdict({ ...base, addedTestsOutcome: 'green' });
-    expect(verdict.because).toContain('src/quality/thing.ts');
-    expect(
-      verdict.because.toLowerCase(),
-      'test and implementation in one commit is the shape this rule exists to split, so say so',
-    ).toContain('separate commit');
-  });
-
-  test('should point at the exemption when no source arrived with it', () => {
-    const verdict = tddVerdict({
-      changedPaths: ['tests/unit/thing.test.ts'],
-      addedTestPaths: ['tests/unit/thing.test.ts'],
-      addedTestsOutcome: 'green',
-      exemptions: [],
-    });
+  test('should refuse a test that passes without the source change it arrived with', () => {
+    const verdict = tddVerdict({ ...base, outcomeWithoutChange: 'green' });
     expect(verdict.verdict).toBe('FAIL');
     expect(
       verdict.because,
-      'a test added onto code that already works is a backfill, and the fix is to declare it rather than to split anything',
-    ).toContain('.ai/state/tdd-exempt.json');
+      'the refusal has to name the change the test failed to exercise, or the author cannot tell which of the two to fix',
+    ).toContain('src/quality/thing.ts');
+  });
+
+  test('should be COULD NOT CHECK when nothing ran it, never a pass', () => {
+    expect(
+      tddVerdict({ ...base, outcomeWithoutChange: 'not-run' }).verdict,
+      'unmeasured is not verified, and a gate that reports a pass it did not measure is worse than no gate',
+    ).toBe('COULD NOT CHECK');
+  });
+
+  test('should pass a batch that adds no test at all', () => {
+    expect(
+      tddVerdict({ ...base, addedTestPaths: [], outcomeWithoutChange: 'not-run' }).verdict,
+      'there is no added test to ask about, and whether the suite is green is the suite’s business',
+    ).toBe('PASS');
   });
 });
 
-test.describe('reading the exemption file', () => {
+test.describe('a test added to code that already works', () => {
   /**
-   * Fail-closed in both failure modes: an absent or malformed file yields **no** exemptions, which
-   * is the strict direction. Someone whose intended exemption was mistyped sees the refusal and
-   * goes looking; the opposite default would wave work through on a syntax error.
+   * A backfill changes no source, so there is nothing in the batch for the test to have been
+   * written after. Measured against a tree without the batch's changes — which is the same tree —
+   * it passes, and that is the expected answer rather than a finding.
+   *
+   * Refusing here would forbid closing a coverage gap, and 45 of this repository's 131 source
+   * files have no test at all. A gate that makes the remedy impossible is not strictness.
    */
-  test('should read a path and reason pair', () => {
+  test('should pass when no source changed with it', () => {
+    const verdict = tddVerdict({
+      changedPaths: ['tests/unit/thing.test.ts'],
+      addedTestPaths: ['tests/unit/thing.test.ts'],
+      outcomeWithoutChange: 'green',
+    });
+    expect(verdict.verdict).toBe('PASS');
     expect(
-      parseExemptions('[{"path":"tests/unit/a.test.ts","reason":"predates the rule"}]'),
-    ).toEqual([{ path: 'tests/unit/a.test.ts', reason: 'predates the rule' }]);
+      verdict.because.toLowerCase(),
+      'the verdict must say which case it decided, or a reader cannot tell a backfill from a gate that stopped working',
+    ).toContain('no source');
+  });
+});
+
+test.describe('what the change of instrument allows that the old rule refused', () => {
+  /**
+   * The behavioural difference, pinned. The old rule refused this batch outright and demanded two
+   * commits. The test here is sensitive — it fails without the implementation — so the packaging
+   * was never the problem, and requiring a particular packaging proved nothing about the work.
+   */
+  test('should accept a sensitive test landing in the same batch as its implementation', () => {
+    expect(
+      tddVerdict({
+        changedPaths: ['src/quality/thing.ts', 'tests/unit/thing.test.ts'],
+        addedTestPaths: ['tests/unit/thing.test.ts'],
+        outcomeWithoutChange: 'red',
+      }).verdict,
+      'the old rule refused exactly this and asked for a commit split, which any finished work can produce afterwards',
+    ).toBe('PASS');
+  });
+});
+
+test.describe('what cannot be excused', () => {
+  /**
+   * The declared exemption file was removed on 2026-11-30: its only legitimate job was the
+   * backfill case, now decided on its own terms, while its real effect was to make the hard case
+   * appealable by editing a file the refusal itself named. A refusal that tells you which file to
+   * edit to silence it is a form, not a gate.
+   */
+  test('should refuse without naming anything the author could edit to make it go away', () => {
+    const verdict = tddVerdict({ ...base, outcomeWithoutChange: 'green' });
+    expect(verdict.verdict, 'a test that passes without the change must be refused').toBe('FAIL');
+    expect(
+      verdict.because,
+      'naming a file the author can edit to make the refusal go away turns the gate into a form, which is why the exemption list was removed',
+    ).not.toContain('tdd-exempt');
   });
 
-  test('should yield nothing when there is no file', () => {
-    expect(parseExemptions(null)).toEqual([]);
-  });
-
-  test('should yield nothing rather than throw on text that is not the expected shape', () => {
-    expect(parseExemptions('{ not json'), 'a broken file must not stop the gate running').toEqual(
-      [],
-    );
-    expect(
-      parseExemptions('[{"path":"a"}]'),
-      'an entry with no reason is not an exemption',
-    ).toEqual([]);
-    expect(parseExemptions('"a string"')).toEqual([]);
+  test('should name every added test in the batch, not merely the first', () => {
+    const verdict = tddVerdict({
+      changedPaths: ['src/quality/thing.ts', 'tests/unit/a.test.ts', 'tests/unit/b.test.ts'],
+      addedTestPaths: ['tests/unit/a.test.ts', 'tests/unit/b.test.ts'],
+      outcomeWithoutChange: 'green',
+    });
+    expect(verdict.verdict).toBe('FAIL');
+    for (const path of ['tests/unit/a.test.ts', 'tests/unit/b.test.ts']) {
+      expect(
+        verdict.because,
+        `${path} must be named, or a partial fix reads as a clean pass`,
+      ).toContain(path);
+    }
   });
 });

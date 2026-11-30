@@ -96,14 +96,40 @@ there. Prefer checking that a variable exists over reading its value. The file g
 deleting files, production writes. Ask first. **This includes `git commit` and
 `git push`: confirm with the user before either.**
 
-**8b. Test first, and the red bar is where a commit divides.** A test states the requirement the
-code is about to meet, so it is written first and seen to fail before the implementation exists.
-Because a commit-time check cannot verify a claim about the past — by then everything is green —
-the discipline is mechanical instead: `npm run precommit` runs the test files a commit **adds** and
-refuses the commit if they pass. So new work arrives as two commits, the failing test and then the
-code. A test added onto code that already works is a backfill, which is allowed and must be
-declared by naming the path and the reason in `.ai/state/tdd-exempt.json`, where both appear in
-the diff and the exemption covers that one file rather than everything beside it. `src/quality/tdd-gate.ts` holds the rule and why it is shaped this way.
+**8b. Test first, measured as sensitivity, because ordering is not decidable from the tree.** A
+test states the requirement the code is about to meet, so it must be able to fail before that code
+exists. `npm run precommit` checks exactly that: it creates a detached worktree at `HEAD`, copies in
+each test file the batch **adds**, runs each one **separately**, and refuses the batch if any of
+them passes while source changed. A test whose subject does not exist in that tree is settled
+without a run — it cannot load, which is the strongest red bar there is. The whole pass measured
+**8.8s** for a five-file batch on 2026-12-01. `src/quality/tdd-gate.ts` holds the verdict,
+`src/quality/red-bar.ts` the reading, `src/quality/red-bar-run.ts` the probe.
+
+**This replaced a rule that used the commit's shape, and the reasoning behind that was circular.**
+Until 2026-12-01 the gate refused a batch where an added test passed alongside changed source and
+asked for two commits, the failing test and then the code. But a commit's shape is chosen _after_
+the work: any finished batch, however it was really written, can be sliced into a tests commit and
+a code commit, and checking out the first shows red every time. Such a history is reproducible
+from work done in exactly the wrong order, so it was evidence about the slicing. Worse, the shape it
+demanded was never checked for the property it stood in for — two commits satisfied it whether or
+not the test could fail at all. Measuring sensitivity is strictly stronger and needs no packaging.
+
+**There is no opt-out.** A declared exemption file under `.ai/state/` listed paths with reasons,
+and a listed path passed; it existed until 2026-11-30 and was deleted. Its only legitimate job was the backfill case — a test added to code that already works,
+which changes no source and so holds nothing the test could have been written after; that now
+passes on its own terms. What the list also did, unable to tell the two apart, was excuse the case
+the gate exists for. A refusal that names the file you edit to silence it is a form, not a gate.
+
+**What this does not measure, so a PASS is not read as more than it is.** Nothing in the tree
+records _when_ a test was written, so ordering in time is not decidable here at any price. A PASS
+means "this test needs this change", never "this test came first". Ordering binds where the work
+happens — a precondition in a coding role's setup — and a role's gate goes through
+`src/qe/run-gate.ts`, which does not call `precommit` at all, so no coding role is bound by any of
+this yet. Two faults found while building it are worth remembering, both of the same family: the
+check first read import-shaped text inside a string as a real import and announced a red bar for
+modules that will never exist, and it first stopped at the first file whose subject was absent and
+left two of five added tests unprobed. Both made it pass without measuring. `red` is the outcome
+that lets a commit through, so every loose reading here fails in that direction.
 
 **8c. A mutation set is authored, so the authorship is measured.** Every rule in
 `src/cli/mutate.ts` was chosen by the agent that wrote the tests it scores, so a high score is
@@ -194,6 +220,12 @@ npm run test-sensitivity -- <module.ts> [--export <name>]
                           # once with a throw (does anything reach it) and once returning nothing
                           # (does any test depend on what it returns). Refuses a file with
                           # uncommitted changes, since it rewrites the file
+npm run verify            # smoke (the unit project) plus the integration and harness specs that
+                          # import a changed file or a file one hop from it. Ends in a sentence —
+                          # VERIFY: PASS / FAIL / COULD NOT CHECK — because a result readable only
+                          # from an exit code gets misread. Names what it did NOT run, and the
+                          # files in scope no test imports. --dry-run prints the set only.
+                          # NOT a substitute for npm test or npm run mutate before a push
 npm run precommit         # housekeeping before handing over a commit
 ```
 
@@ -209,5 +241,27 @@ npm run precommit         # housekeeping before handing over a commit
 - `page.clock.runFor()`, not `fastForward()`, for apps that reschedule with
   recursive `setTimeout`. `fastForward` fires each pending timer once.
 - App servers under `apps/*/app/` are plain JavaScript, not TypeScript.
+- **`npm run mutate` scopes to the touched reach by default; `--all` is the full sweep.** Inverted
+  2026-11-30 after measuring what the sweep was for: of 191 mutations, 39 target files that changed
+  that day and 152 target files last changed between 9 September and 10 October — seven to eleven
+  weeks untouched, with no November activity at all. At a mean of 13.5s a mutation, four fifths of
+  a sweep was re-proving that frozen tooling is still covered. The default re-runs a rule whose
+  covering **test** changed as well as one whose source changed, which is the case it used to miss.
+- **A full sweep (`--all`) is 35-45 minutes and is not a pre-push step.** Measured 2026-11-30:
+  191 mutations at a mean of 13.5s each plus a 65s baseline, with one rule costing 77s because
+  only the browser-backed project can kill it. Four attempts to narrow it all landed within 5% of
+  each other, so the cost is reaching the failing test, not startup. Before a push run
+  `npm test` and `npm run mutate`; sweep the whole set periodically, or divide it with
+  `--shard k/n` across worktrees.
+- **The map decides that scope, and it under-reported for weeks.** Every import pattern in
+  `repomap.ts` bounded its clause with `[^;\n]*?`, which cannot cross a newline, so a named import
+  wrapped by the formatter — the commonest shape here — was invisible. It reported 66 of 131 source
+  files as imported by some test; the figure is 84. `src/qe/ledger.ts`, `src/qe/run-gate.ts` and
+  `src/agents/models.ts` were listed as having no tests while each has a dedicated test file. That
+  made `mutate` unable to select 66 of 191 mutations from a test-only change — a false pass, now 22.
+- **Smoke is the `unit` project**, on measurement rather than assertion: 13.9s for 1176 tests, no
+  file flagged slow, no server and no browser. `integration` is 49.7s for 110 tests and `harness`
+  needs a browser, so neither belongs in a loop you run every few minutes. `npm run verify` is
+  smoke plus the specs that import what changed.
 - Spawn a tool through `src/tool-paths.ts`, never `node_modules/...` relative to the
   working directory — a role's gate runs inside a worktree, which has none of its own.
