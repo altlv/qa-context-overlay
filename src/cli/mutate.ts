@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { describeScope } from '../quality/mutation-scope.js';
 import { PLAYWRIGHT_CLI } from '../tool-paths.js';
 import { promisify } from 'node:util';
@@ -1324,6 +1324,62 @@ async function changedFiles(): Promise<string[]> {
     .map((line) => line.slice(3).trim())
     .filter((path) => path !== '')
     .map((path) => path.replace(/\\/g, '/'));
+}
+
+/**
+ * `--coverage` prints which harness files have a declared rule and which have none, then exits
+ * without running anything.
+ *
+ * It exists because the alternative was writing the figures down. A sweep reporting `182/182`
+ * says every declared rule can fail; it says nothing about the rules nobody declared, and the
+ * difference was recorded in `PLAN.md` as "54 of 125 files" — three inventory counts in a file
+ * whose own rule is that a count nobody re-counts rots and is then believed. Numbers are the
+ * first thing to go stale, so this prints them on demand and the prose names the command.
+ *
+ * `apps/` is not scanned: those are subjects under test, not harness code, and the sweep does
+ * not run their projects either.
+ */
+async function reportCoverage(): Promise<void> {
+  const declared = new Set(MUTATIONS.map((m) => m.file));
+  const sources: string[] = [];
+  const walk = async (dir: string): Promise<void> => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) await walk(path);
+      else if (entry.name.endsWith('.ts')) sources.push(path);
+    }
+  };
+  await walk('src');
+
+  const bare = sources.filter((f) => !declared.has(f)).sort();
+  const missing = [...declared].filter((f) => !sources.includes(f) && !f.startsWith('apps/'));
+
+  console.log(`Mutation coverage of the harness source
+`);
+  console.log(`  files under src/            ${sources.length}`);
+  console.log(`  with a declared rule        ${sources.length - bare.length}`);
+  console.log(`  with none                   ${bare.length}`);
+  console.log(`  rules declared              ${MUTATIONS.length}`);
+  if (missing.length > 0) {
+    console.log(`
+  the registry names ${missing.length} file(s) that do not exist:`);
+    for (const f of missing) console.log(`    ${f}`);
+  }
+  console.log(`
+No rule has been declared for these, so nothing has shown that anything in them`);
+  console.log(`can fail. A test may still exercise them; that is a weaker claim.
+`);
+  for (const f of bare) console.log(`  ${f}`);
+  console.log(
+    `
+A mutation score is not a coverage figure. ${MUTATIONS.length} rules over ` +
+      `${sources.length - bare.length} of ${sources.length} files is what a full sweep scores.`,
+  );
+}
+
+if (process.argv.includes('--coverage')) {
+  await reportCoverage();
+  process.exit(0);
 }
 
 const scoped = process.argv.includes('--changed');

@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `6a66b47` — the commit this file was last checked against. A file cannot name
+Head is `4cb47d6` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -224,15 +224,19 @@ it, rather than reading as evidence it did not stand behind.
   **2/2** against the unit project, each confirmed to kill exactly the one test written for
   it and no other — the projection that can kill them, and the check `mutate.ts` demands
   before a score is trusted.
-  **What 182/182 does and does not say.** Every declared rule can fail and is caught, which is
-  the thing a mutation score is for. It is **not** a coverage figure: the registry names 54 of
-  the 125 files under `src/`, so 100% describes 43% of the harness. Seventy-one files carry no
-  mutation at all, and seventeen of those are capabilities `CLAUDE.md` lists as built — among
-  them `src/agents/client.ts`, where non-negotiable 2's budget enforcement lives, and
+  **What a full sweep does and does not say.** Every declared rule can fail and is caught, which
+  is the thing a mutation score is for. It is **not** a coverage figure, because it says nothing
+  about the rules nobody declared. `npm run mutate -- --coverage` prints which files under `src/`
+  have a declared rule and which have none, and that command exists because the first draft of
+  this paragraph wrote the figures down instead — three inventory counts, in the file whose own
+  opening warns that a count nobody re-counts rots and is then believed.
+  What the command showed on 2026-11-30, as a dated observation rather than a standing claim:
+  most of the harness has no declared rule, and among the files with none are
+  `src/agents/client.ts`, where non-negotiable 2's budget enforcement lives, and
   `src/capture/network.ts`, the evidence layer non-negotiable 3 depends on. Both are exercised
-  by tests; neither has a rule anyone has shown can fail. `apps/` is excluded by design, the
-  sweep running only the `unit`, `integration` and `harness` projects, with the one exception of
-  four mutations on `apps/targets.ts`, which is harness logic living under that folder.
+  by tests; neither has a rule anyone has shown can fail. `apps/` is excluded by design — the
+  sweep runs only the `unit`, `integration` and `harness` projects — with the one exception of
+  `apps/targets.ts`, which is harness logic living under that folder.
 - `npm run gate` **FAIL** — 65 failing tests, the two groups above, written to
   `artifacts/verdict.json`. `npm run assert-quality` **69 files, 11 findings, all
   pre-existing** — three test files carry them, untouched since the branch point, and
