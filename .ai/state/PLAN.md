@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `746f836` — the commit this file was last checked against. A file cannot name
+Head is `9a7fb28` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -1598,6 +1598,51 @@ so sixteen green tests ran against code that `tsc` refused — unchecked index a
 `noUncheckedIndexedAccess`, in both the module and its own test file. Recorded because it is the
 same shape as every other entry in the standing hazard below: the instrument that was consulted
 could not give the answer that was wanted from it.
+
+### A run writes its own record — 2026-11-30
+
+The first time anything in this repository has produced a record a check can accept.
+`src/qe/run-record.ts` opens a chain at `sessions/<app>/<role>-<stamp>/record.jsonl`,
+`src/cli/role.ts` writes rows as the run proceeds and closes it at the end, and the record is
+then read back from disk and judged.
+
+**Outside the worktree, which is the stronger half of `AUD-1`.** The register offers two ways to
+make a record its actor cannot rewrite: put it beyond the actor's writable scope, or hash-chain
+it so an edit shows. This does both. A run works in a worktree; the session home is a sibling of
+the repository, and `fileToolGuard` refuses every path outside the worktree on every file tool —
+so the agent's own tools cannot reach the file, and the chain is what remains if something else
+does. `Bash` can still leave the worktree, which is why the chain is not redundant.
+
+**Opened when the worktree is created, not at the end.** The same reasoning the evidence harvest
+beside it already used: a run that dies mid-session then leaves a record with no closing row,
+which `AUD-2` reports as cut short — strictly more than the nothing a crashed run used to leave.
+
+**The runner writes it; the agent does not.** `LED-6`. Every row is something `role.ts` already
+computed — which paths the worktree changed, what the gate decided, whether a stop fired. None of
+it is the agent's account of itself. The payload shape is deliberately small and provisional,
+because `LED-1` and `LED-2` define the claim vocabulary two steps later and inventing it here
+would mean inventing it twice.
+
+**A bad record now fails the run.** `AUD-2` says disabling, redirecting or truncating the record
+fails the run, so the record's verdict is folded into `passed` alongside the gate and the stop
+path. A run whose own record does not hold up has not earned a pass, whatever its gate says —
+the gate's verdict is itself a claim about artefacts the record is supposed to account for.
+**This changes what a run returns**, and it is the first time anything in step 0 has had teeth in
+a live path rather than in a test.
+
+Eight integration tests against real files in a temp directory, which is the half unit tests over
+strings cannot reach: a record that closes and verifies, one never written, one never closed, one
+truncated after closing, and the appender refusing a closed record, a damaged record, and a close
+with nothing to close.
+
+**Still not met, and this is the honest remainder.** No live run has executed this path — the
+tests drive the appender directly, and a real `npm run role` needs a credential and a browser.
+`AUD-2`'s verification line asks for runs with the record removed, redirected and made read-only;
+removed and truncated are covered, redirected is structural because the path is computed rather
+than taken from the run, and read-only is exercised through the refusal rather than by changing
+file permissions. Appending is still quadratic — every `note` re-reads and re-verifies the whole
+chain — which is fine at a handful of rows per run and is the next thing to bite if rows per run
+grows.
 
 ### The specification gate reported a claim it did not measure — 2026-11-30
 

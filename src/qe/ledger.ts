@@ -336,3 +336,34 @@ export function recordVerdict(claim: RecordClaim): RecordVerdict {
 
   return { verdict: 'PASS', rows: chain.rows };
 }
+
+/**
+ * What state a record on disk is in, which `lastRow` could not say.
+ *
+ * `lastRow` returns null for "there is no record" and for "the record is broken", and an
+ * appender handed null cannot tell them apart: it would start a fresh genesis row on top of a
+ * damaged file, burying the break under valid rows. A review caught that before an appender
+ * existed, which is the only reason it was cheap to fix.
+ *
+ * `closed` is a state an appender must refuse as firmly as `unusable`. A record that has
+ * declared its own end cannot be reopened without invalidating the count in its closing row,
+ * and an appender that quietly reopened one would make the end marker meaningless.
+ */
+export type RecordState =
+  | { state: 'new' }
+  | { state: 'open'; last: LedgerRow }
+  | { state: 'closed'; last: LedgerRow }
+  | { state: 'unusable'; because: string };
+
+export function recordState(text: string | null): RecordState {
+  if (text === null) return { state: 'new' };
+  const check = verifyChain(text);
+  if (check.verdict === 'FAIL') return { state: 'unusable', because: check.because };
+  if (check.verdict === 'COULD NOT CHECK') return { state: 'unusable', because: check.because };
+  if (check.rows === 0) return { state: 'new' };
+
+  const lines = text.split('\n').filter((l) => l.trim() !== '');
+  const parsed = parseRow(lines[lines.length - 1] ?? '');
+  if (typeof parsed === 'string') return { state: 'unusable', because: parsed };
+  return { state: check.closed ? 'closed' : 'open', last: parsed };
+}

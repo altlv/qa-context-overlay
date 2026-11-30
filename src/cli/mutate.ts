@@ -1311,6 +1311,29 @@ const MUTATIONS: Mutation[] = [
     replace: 'const inArchitecture = referencedIds(sources.architecture);',
     breaks: 'A requirement has a home only when a build step names it, not when prose mentions it',
   },
+  {
+    // The appender. Each refusal below is the difference between a record and a file that
+    // happens to contain rows.
+    file: 'src/qe/run-record.ts',
+    find: "if (state.state === 'closed') return 'the record is already closed; a closed record is final';",
+    replace: 'if (false) return undefined;',
+    breaks: 'A closed record must refuse further rows, or its own count becomes a lie',
+  },
+  {
+    file: 'src/qe/run-record.ts',
+    find: "  if (state.state === 'new') return 'there is no record to close';",
+    replace: '  if (false) return undefined;',
+    breaks: 'Closing a record that was never opened must be refused, not invented',
+  },
+  {
+    // Without this the appender starts a fresh genesis row on top of a damaged file and
+    // buries the break under valid rows - the ambiguity a review caught before an appender
+    // existed.
+    file: 'src/qe/ledger.ts',
+    find: "return { state: check.closed ? 'closed' : 'open', last: parsed };",
+    replace: "return { state: 'open', last: parsed };",
+    breaks: 'A record that has closed must read as closed, not as one still open for writing',
+  },
 ];
 
 /**

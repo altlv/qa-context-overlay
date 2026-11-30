@@ -46,7 +46,8 @@ import { gatePassed, investigationCommand, planGate, type GateRecord } from '../
 import { acquireLock, lockPathFor, releaseLock } from '../qe/run-lock.js';
 import { findReport, preferredReportPath, unparsedReport } from '../qe/run-report.js';
 import { resolveRunTarget } from '../qe/run-target.js';
-import { harvestSession, indexLine, noteInIndex } from '../qe/session-store.js';
+import { closeRecord, judgeRecord, note, recordPath as runRecordPath } from '../qe/run-record.js';
+import { harvestSession, indexLine, noteInIndex, sessionHome } from '../qe/session-store.js';
 import { ToolLedger } from '../qe/tool-ledger.js';
 import {
   committedAt,
@@ -418,6 +419,31 @@ const worktree =
 console.error(
   `${reusePath === undefined ? 'Created' : 'Reusing'} worktree ${worktree} at ${base.slice(0, 7)}`,
 );
+
+// ── Open the run's own record ─────────────────────────────────────────────────────
+//
+// Beside the evidence and **outside the worktree**, which is the stronger half of `AUD-1`:
+// `fileToolGuard` refuses every path outside the worktree on every file tool, so the agent's
+// own tools cannot reach this file. The chain is what remains if something else does.
+//
+// Opened here rather than at the end, for the same reason the harvest below is armed here. A
+// run that dies mid-session then leaves a record with no closing row, which `AUD-2` reports as
+// cut short — strictly more than the nothing a crashed run used to leave.
+const runRecord = runRecordPath(
+  join(repoRoot, sessionHome(runTarget?.app ?? null, roleName, stamp)),
+);
+{
+  const refused = await note(runRecord, {
+    kind: 'run-opened',
+    role: roleName,
+    app: runTarget?.app ?? null,
+    environment: runTarget?.environment ?? null,
+    base,
+    worktree,
+    stamp,
+  });
+  if (refused !== null) console.error(`  · the record refused its first row: ${refused}`);
+}
 
 // ── Keep the evidence, whatever happens to the run ────────────────────────────────
 //
@@ -1403,7 +1429,46 @@ for (const skipped of plan.notRun) console.error(`  · not run: ${skipped}`);
 const recordPath = `${runDir}/gate.json`;
 await writeFile(join(worktree, recordPath), JSON.stringify(record, null, 2), 'utf8');
 
-const passed = gatePassed(record) && result.stoppedBy === null;
+// ── Close the run's record, and judge it ──────────────────────────────────────────
+//
+// Everything written here is something this file already computed. None of it is the agent's
+// account of itself, which is `LED-6`: a claim derivable from an artefact is derived by script.
+for (const [kind, payload] of [
+  [
+    'gate',
+    {
+      passed: gatePassed(record),
+      stoppedBy: result.stoppedBy,
+      // Step names and outcomes, not their output: a record is an index of what was decided,
+      // and the gate file beside it holds the evidence each step rests on.
+      steps: record.steps.map((step) => ({ name: step.name, passed: step.passed })),
+      problems: record.problems,
+      notRun: record.notRun,
+    },
+  ],
+  ['changed', { paths: changed }],
+] as const) {
+  const refused = await note(runRecord, { kind, ...payload });
+  if (refused !== null) console.error(`  · the record refused a ${kind} row: ${refused}`);
+}
+const unclosed = await closeRecord(runRecord);
+if (unclosed !== null) console.error(`  · the record would not close: ${unclosed}`);
+
+// Read back from disk, not from anything held in memory: the question is whether the file a
+// person would later read is sound, not whether the writer believes it is.
+const recordJudged = await judgeRecord(runRecord, changed);
+console.error(
+  recordJudged.verdict === 'PASS'
+    ? `
+Record ${runRecord} — ${recordJudged.rows} row(s), closed and verified.`
+    : `
+Record ${runRecord} — FAIL: ${recordJudged.because}`,
+);
+
+// `AUD-2`: disabling, redirecting or truncating the record fails the run. A run whose own
+// record does not hold up has not earned a pass, whatever its gate says — the gate's verdict is
+// itself a claim about artefacts this record is supposed to account for.
+const passed = gatePassed(record) && result.stoppedBy === null && recordJudged.verdict === 'PASS';
 
 // ── Carry the evidence out of the worktree ────────────────────────────────────────
 // Everything above was written inside the worktree — the thing a person is told to
