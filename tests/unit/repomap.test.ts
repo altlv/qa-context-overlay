@@ -80,6 +80,42 @@ test.describe('extracting imports', () => {
     expect(extractSpecifiers(source)).toEqual(['./real']);
   });
 
+  test('finds a named import wrapped across several lines', () => {
+    const source = [
+      'import {',
+      '  buildRepoMap,',
+      '  extractSpecifiers,',
+      "} from '../../src/quality/repomap.js';",
+    ].join('\n');
+
+    // Every pattern put `[^;\n]*?` between the keyword and `from`, and that cannot cross a
+    // newline, so the commonest shape in this repo was invisible. The map therefore reported
+    // 66 of 131 source files as imported by some test when the real figure was 86, and
+    // `mutate --changed` could not select a mutation whose only change was to its own test.
+    expect(
+      extractSpecifiers(source),
+      'a wrapped import is the commonest form in this repo, and missing one makes the map under-report coverage rather than error',
+    ).toEqual(['../../src/quality/repomap.js']);
+  });
+
+  test('finds a named re-export wrapped across several lines', () => {
+    const source = ['export {', '  scopeOf,', "} from './repomap.js';"].join('\n');
+
+    expect(
+      extractSpecifiers(source),
+      'a barrel file re-exports in exactly this shape, so a missed edge hides every caller behind it',
+    ).toEqual(['./repomap.js']);
+  });
+
+  test('finds a wrapped type-only import', () => {
+    const source = ['import type {', '  SourceFile,', "} from './repomap.js';"].join('\n');
+
+    expect(
+      extractSpecifiers(source),
+      'a type-only edge still means a change to that file can break this one at compile time',
+    ).toEqual(['./repomap.js']);
+  });
+
   test('separates a local specifier from a package', () => {
     expect([
       isLocalSpecifier('./a'),

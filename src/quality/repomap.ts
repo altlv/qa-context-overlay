@@ -166,11 +166,30 @@ function maskComments(source: string): string {
   return out;
 }
 
+/**
+ * Every shape in which a file can name another module.
+ *
+ * **The clause between the keyword and `from` must be able to cross a newline.** It could not:
+ * every pattern here used `[^;\n]*?`, so the commonest form in this repo — a named import
+ * wrapped over several lines by the formatter — was invisible. The map reported 66 of 131 source
+ * files as imported by some test when the real figure was 86, and said `src/qe/ledger.ts`,
+ * `src/qe/run-gate.ts` and `src/agents/models.ts` had no tests while each has a dedicated test
+ * file importing it. That under-report is not cosmetic: `mutate --changed` selects a mutation
+ * when its covering *test* changes, and with an empty covering set it cannot, so 66 of 191
+ * mutations were unselectable by a test-only change — a false pass in the gate.
+ *
+ * **Why the clause is a character class rather than `[^;]*?`.** Allowing anything but a semicolon
+ * would cross a string literal, and the word `from` followed by a quoted path inside ordinary
+ * prose would be read as an import. An import clause only ever holds identifiers, braces,
+ * commas, `*`, `as` and whitespace, so the class is exactly that: it cannot leave the clause,
+ * because the `(`, `=` or quote that starts real code is not in it. `import type { X }` needs no
+ * special case — `type` is word characters.
+ */
 const SPECIFIERS: RegExp[] = [
   /\brequire\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g,
-  /\bimport\s+[^;\n]*?from\s*['"]([^'"\n]+)['"]/g,
+  /\bimport\s+[\w${},*\s]*?from\s*['"]([^'"\n]+)['"]/g,
   /\bimport\s*['"]([^'"\n]+)['"]/g,
-  /\bexport\s+[^;\n]*?from\s*['"]([^'"\n]+)['"]/g,
+  /\bexport\s+[\w${},*\s]*?from\s*['"]([^'"\n]+)['"]/g,
   /\bimport\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g,
 ];
 
