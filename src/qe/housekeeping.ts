@@ -356,14 +356,23 @@ export function specFaults(sources: SpecSources): string[] {
     seen.add(id);
   }
 
-  const inArchitecture = referencedIds(sources.architecture);
+  // Only the build order counts as a home. Scanning the whole architecture made this report
+  // "named by no build step" while measuring "appears anywhere in the document" — so a
+  // requirement mentioned once in a premortem paragraph passed, which is this repository's
+  // signature failure inside the gate built to catch it. Found by probing the gate with an id
+  // that is defined, discussed in prose, and in no step.
+  const buildOrder = between(sources.architecture, '## Build order', '\n## ');
+  if (buildOrder === '') {
+    return ['the build order could not be found, so no requirement was checked for a home'];
+  }
+  const inArchitecture = referencedIds(buildOrder);
   for (const id of seen) {
     if (!inArchitecture.has(id)) {
       faults.push(`${id} is defined but named by no build step — an aspiration, not a plan`);
     }
   }
 
-  for (const id of inArchitecture) {
+  for (const id of referencedIds(sources.architecture)) {
     if (!seen.has(id))
       faults.push(`the architecture names ${id}, which the register does not define`);
   }

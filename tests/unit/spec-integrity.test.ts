@@ -164,3 +164,47 @@ test.describe('the honesty-check trigger', () => {
     ).toContain('honesty-check');
   });
 });
+
+/**
+ * The gate shipped reporting "named by no build step" while measuring "appears anywhere in the
+ * architecture". An id discussed in a premortem paragraph and placed in no step passed it — this
+ * repository's signature failure, measuring the neighbour and reporting the claim, inside the
+ * gate built to catch that class of thing. Found by probing the gate rather than by reading it.
+ */
+test.describe('a home means a build step, not a mention', () => {
+  const withPremortem = (extra: string) =>
+    ARCHITECTURE +
+    '\n## What I tried to break in this architecture\n\n' +
+    `A paragraph that merely mentions ${extra} in passing, in no build step at all.\n`;
+
+  test('should report an id that only prose mentions', () => {
+    const faults = specFaults({
+      ...sound,
+      register:
+        REGISTER + '\n**QUE-1 — Only judgement reaches a person.**\n_Prevents:_ ceremony.\n',
+      architecture: withPremortem('`QUE-1`'),
+    });
+    expect(
+      faults.join(' '),
+      'a requirement discussed in a premortem is not a requirement anyone has planned to build',
+    ).toContain('QUE-1 is defined but named by no build step');
+  });
+
+  test('should still accept an id that a build step names, premortem or not', () => {
+    expect(
+      specFaults({ ...sound, architecture: withPremortem('`LED-1`') }),
+      'narrowing to the build order must not start failing ids that genuinely have a step',
+    ).toEqual([]);
+  });
+
+  test('should refuse to judge when it cannot find the build order at all', () => {
+    const faults = specFaults({
+      ...sound,
+      architecture: ARCHITECTURE.replace('## Build order', '## Something else'),
+    });
+    expect(
+      faults.join(' '),
+      'an empty build order would make every id an orphan, or none — either way a verdict it never established',
+    ).toContain('build order could not be found');
+  });
+});

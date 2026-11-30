@@ -1303,6 +1303,14 @@ const MUTATIONS: Mutation[] = [
     breaks:
       'The verifier must hash the closing marker, or a closing row can be demoted to an ordinary one',
   },
+  {
+    // The gate reported "named by no build step" while scanning the whole architecture, so an
+    // id mentioned once in a premortem passed. Reverting the narrowing restores that.
+    file: 'src/qe/housekeeping.ts',
+    find: 'const inArchitecture = referencedIds(buildOrder);',
+    replace: 'const inArchitecture = referencedIds(sources.architecture);',
+    breaks: 'A requirement has a home only when a build step names it, not when prose mentions it',
+  },
 ];
 
 /**

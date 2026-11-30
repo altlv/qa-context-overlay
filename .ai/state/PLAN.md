@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `4cb47d6` — the commit this file was last checked against. A file cannot name
+Head is `746f836` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -1598,6 +1598,28 @@ so sixteen green tests ran against code that `tsc` refused — unchecked index a
 `noUncheckedIndexedAccess`, in both the module and its own test file. Recorded because it is the
 same shape as every other entry in the standing hazard below: the instrument that was consulted
 could not give the answer that was wanted from it.
+
+### The specification gate reported a claim it did not measure — 2026-11-30
+
+Built the same day, shipped green, and wrong in the way this repository is organised against.
+`specFaults` reported **"defined but named by no build step"** while measuring **"appears
+anywhere in `docs/accountable-loop.md`"**. A requirement discussed in a premortem paragraph and
+placed in no step passed it. Reproduced by probing the gate with an id that is defined, mentioned
+in prose, and in no step: it returned no faults.
+
+That is the standing hazard at its most pointed — measuring the neighbour and reporting the
+claim — occurring inside the gate built to catch that class of thing, and it survived its own
+review on the day it was written because the only orphan test added the id to the register and
+left it out of the architecture **entirely**, which both the broken and the fixed version catch.
+The converse case had no test because the code could not produce it.
+
+The orphan check now reads only the build-order section; the dangling-reference check still reads
+the whole document, because an id the architecture names anywhere must exist. Three tests and a
+mutation. The live documents still pass, so no requirement was actually homeless — but that green
+had not been earned until now.
+
+**Found by asking whether anything would bite later, not by any gate.** The question is the
+instrument that keeps working when the instruments do not.
 
 ### A cold review broke `AUD-1` and `AUD-2` the day they were built — 2026-11-30
 
