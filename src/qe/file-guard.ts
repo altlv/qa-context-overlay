@@ -38,6 +38,23 @@ export function fileToolGuard(root: string): {
     check(toolName, input) {
       const fields = PATH_FIELDS[toolName];
       if (fields === undefined) return null;
+
+      /**
+       * No root means no decision, and `FAIL-1` declares this guard fails **closed**.
+       *
+       * Before 2026-12-01 a blank root allowed **every path on the machine**: `insideDir` placed
+       * each one against nothing and said yes, so a guard constructed from a missing or empty
+       * worktree path silently permitted what it exists to refuse. Found by the probe in
+       * `tests/unit/failure-direction-exercise.test.ts`, which breaks each guard's own dependency
+       * — it is the exact harm `FAIL-1` names: a guard believed to fail closed that fails open.
+       */
+      if (root.trim() === '') {
+        return {
+          allowed: false,
+          reason: `${toolName} is refused: this guard was given no worktree root, so it cannot place any path. A run whose scope is unknown has no scope.`,
+        };
+      }
+
       for (const field of fields) {
         const value = input[field];
         if (typeof value !== 'string' || value.trim() === '') continue;

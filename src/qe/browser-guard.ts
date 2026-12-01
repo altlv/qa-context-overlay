@@ -170,14 +170,40 @@ export function browserGuard(policy: ExplorationPolicy, states?: StateSource): B
       // Checked before the action count because it is the bound that means something
       // to a person: forty clicks around one screen is a different session from forty
       // clicks across fifteen, and only this one can tell them apart.
-      if (states !== undefined && states.atCeiling(policy.maxStates)) {
-        return {
-          allowed: false,
-          reason:
-            `state ceiling reached (${policy.maxStates} for ${policy.environment}; ` +
-            `${states.count()} visited). Stop and report what you found, including the ` +
-            'states you did not reach.',
-        };
+      if (states !== undefined) {
+        /**
+         * A state model that cannot answer is a dependency this guard has lost, and `FAIL-1`
+         * declares this guard fails **closed**. Before 2026-12-01 it did neither: a throwing
+         * source propagated out of `check`, so the guard produced no decision at all and
+         * whatever caught the exception decided in its place. Found by the probe in
+         * `tests/unit/failure-direction-exercise.test.ts`, which breaks each guard's own
+         * dependency — the register already recorded this guard's fail-closed claim as never
+         * having been shown, and it was one of the two instances `FAIL-1` was written from.
+         */
+        let atCeiling: boolean;
+        let visited: number;
+        try {
+          atCeiling = states.atCeiling(policy.maxStates);
+          visited = states.count();
+        } catch (error) {
+          return {
+            allowed: false,
+            reason:
+              `the state model could not be consulted (${error instanceof Error ? error.message : String(error)}), ` +
+              `so this call cannot be placed against the ${policy.maxStates}-state ceiling. ` +
+              'Refusing rather than guessing: report that the model is unavailable.',
+          };
+        }
+
+        if (atCeiling) {
+          return {
+            allowed: false,
+            reason:
+              `state ceiling reached (${policy.maxStates} for ${policy.environment}; ` +
+              `${visited} visited). Stop and report what you found, including the ` +
+              'states you did not reach.',
+          };
+        }
       }
 
       if (actions >= policy.maxActions) {

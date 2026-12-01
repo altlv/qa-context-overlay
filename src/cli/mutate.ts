@@ -1252,8 +1252,12 @@ const MUTATIONS: Mutation[] = [
     // that, and it is worth a mutation precisely because its absence is invisible —
     // the other two bounds keep working and the run looks bounded.
     file: 'src/qe/browser-guard.ts',
-    find: 'if (states !== undefined && states.atCeiling(policy.maxStates)) {',
-    replace: 'if (false && states !== undefined && states.atCeiling(policy.maxStates)) {',
+    // The anchor moved on 2026-12-01: the ceiling check was split out of its `if` so a state
+    // model that throws could be refused rather than propagate, which is FAIL-1 for this guard.
+    // `npm run mutate` only notices a stale anchor partway into a run, so this was caught by a
+    // standalone anchor check — see PLAN item 129's neighbour, the `--anchors` gap.
+    find: '        if (atCeiling) {',
+    replace: '        if (false) {',
     source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An action past the state ceiling must be refused',
   },
@@ -1586,6 +1590,35 @@ const MUTATIONS: Mutation[] = [
     source: 'Claude Opus 5 (test-first by sensitivity, 2026-12-01)',
     breaks:
       'A test passing without the source change it arrived with must be refused, not read as a backfill',
+  },
+  {
+    file: 'src/qe/file-guard.ts',
+    find: "      if (root.trim() === '') {",
+    replace: "      if (root.trim() === 'a root nothing is called') {",
+    source: 'Claude Opus 5 (FAIL-1, declared failure directions, 2026-12-01)',
+    breaks: 'A file guard with no worktree root must refuse every path, not allow every path',
+  },
+  {
+    file: 'src/qe/browser-guard.ts',
+    find: '            allowed: false,\n            reason:\n              `the state model could not be consulted',
+    replace:
+      '            allowed: true,\n            reason:\n              `the state model could not be consulted',
+    source: 'Claude Opus 5 (FAIL-1, declared failure directions, 2026-12-01)',
+    breaks: 'A browser guard whose state model cannot answer must refuse, not allow',
+  },
+  {
+    file: 'src/qe/failure-directions.ts',
+    find: '  return files.map(posix).filter((file) => !known.has(file));',
+    replace: '  return [];',
+    source: 'Claude Opus 5 (FAIL-1, declared failure directions, 2026-12-01)',
+    breaks: 'A guard file with no declared failure direction must be named, not overlooked',
+  },
+  {
+    file: 'src/qe/failure-directions.ts',
+    find: '  return declared.map((entry) => entry.id).filter((id) => !exercised.has(id));',
+    replace: '  return [];',
+    source: 'Claude Opus 5 (FAIL-1, declared failure directions, 2026-12-01)',
+    breaks: 'A declared direction that no test exercises must be named, not overlooked',
   },
 ];
 
