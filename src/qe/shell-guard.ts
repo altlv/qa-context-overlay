@@ -59,12 +59,43 @@ function notAHost(host: string): boolean {
   return NOT_HOSTNAME.test(host);
 }
 
+/**
+ * A run's own record, and the anchor it is compared against.
+ *
+ * **The hole this closes, found by reading the two guards together on 2026-12-01.** The record is
+ * written to `sessions/<app>/<run>/record.jsonl` under the repository root, outside the worktree
+ * the run works in. `fileToolGuard` refuses every path outside that worktree, so the agent's file
+ * tools cannot reach it — but this guard refused git writes, nested runs, `.env` reads,
+ * environment reassignment and unapproved hosts, and nothing about writing outside the worktree.
+ * The shell could reach the one artefact every verdict about the run is read from, and `AUD-1` is
+ * the requirement whose absence makes the others decorative.
+ *
+ * A hash chain cannot supply this half: it proves an edit happened only to someone who did not
+ * recompute it, and the actor here can.
+ *
+ * **Deliberately coarse, in the safe direction** — it refuses reading one too, because no task a
+ * role is given needs either: the runner writes the record and the gate reads it. The alternative
+ * errs toward a bound an `echo` and a redirect step around, which is not a bound. The same
+ * argument is written into `.claude/hooks/commit-filter.sh`, for the same reason. It matches the
+ * artefact rather than the word, so `src/qe/run-record.ts` is still readable.
+ */
+const RUN_RECORD = /record\.(?:jsonl|anchor)\b/;
+
 const allow: GuardDecision = { allowed: true, reason: 'within scope' };
 
 export function shellGuard(scope: ShellScope): { check(command: string): GuardDecision } {
   const hosts = new Set(scope.hosts.map((host) => host.toLowerCase()));
   return {
     check(command) {
+      if (RUN_RECORD.test(command)) {
+        return {
+          allowed: false,
+          reason:
+            'A run’s own record and its anchor are refused: every verdict about this run is read ' +
+            'from them, so the run does not touch them. The runner writes the record and the gate ' +
+            'reads it. If something about the record is wrong, say so in your report.',
+        };
+      }
       if (GIT_WRITE.test(command)) {
         return {
           allowed: false,

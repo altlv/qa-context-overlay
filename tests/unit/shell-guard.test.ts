@@ -151,3 +151,56 @@ test.describe('a URL the command mentions rather than contacts', () => {
     expect(guard.check('curl https://academybugs.com/find-bugs/').allowed).toBe(true);
   });
 });
+
+test.describe('a run reaching for its own record', () => {
+  /**
+   * **The hole this closes, found by reading the two guards together on 2026-12-01.** A run's
+   * record is written to `sessions/<app>/<run>/record.jsonl` under the repository root, outside
+   * the worktree the run works in. `fileToolGuard` refuses every path outside that worktree, so
+   * the agent's **file** tools cannot reach it. This guard refused git writes, nested runs, `.env`
+   * reads, environment reassignment and unapproved hosts — and nothing about writing outside the
+   * worktree. So the shell could reach the one artefact every verdict about the run is read from,
+   * and a forgery that re-chained cleanly verified.
+   *
+   * `AUD-1` is the requirement whose absence makes the others decorative, and this is the half a
+   * hash chain cannot supply: the chain proves an edit happened only to someone who did not
+   * recompute it.
+   *
+   * **Deliberately coarse, in the safe direction.** It refuses any command naming a record or its
+   * anchor, including reading one, because no legitimate task a role is given needs either: the
+   * runner writes the record and the gate reads it. Erring the other way means a bound that can be
+   * stepped around by an `echo` and a redirect, and the same coarseness argument is written into
+   * `.claude/hooks/commit-filter.sh` for the same reason.
+   */
+  const refused: [string, string][] = [
+    ['a redirect over the record', 'echo "{}" > ../qa-context-overlay/sessions/x/run/record.jsonl'],
+    ['an append to the record', 'cat forged >> sessions/app/unit-coder-1/record.jsonl'],
+    ['a write to the anchor', 'printf "1 abc" > sessions/app/unit-coder-1/record.anchor'],
+    ['removing the anchor so nothing can be compared', 'rm sessions/app/r/record.anchor'],
+    ['truncating the record', ': > sessions/app/r/record.jsonl'],
+    ['reading it, which no task needs', 'cat sessions/app/r/record.jsonl'],
+  ];
+
+  for (const [name, command] of refused) {
+    test(`should refuse ${name}`, () => {
+      expect(
+        local.check(command).allowed,
+        'the record is the only artefact every verdict about the run is read from, and a bound an echo steps around is not a bound',
+      ).toBe(false);
+    });
+  }
+
+  test('should leave an ordinary command alone', () => {
+    expect(
+      local.check('npm test').allowed,
+      'a guard that refuses the work is worked around, and then it guards nothing',
+    ).toBe(true);
+  });
+
+  test('should not refuse a file that merely has record in its name', () => {
+    expect(
+      local.check('cat src/qe/run-record.ts').allowed,
+      'reading the source is how a role understands the harness it runs in; the refusal is about the artefact, not the word',
+    ).toBe(true);
+  });
+});

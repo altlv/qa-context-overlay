@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { closeRecord, judgeRecord, note, recordPath } from '../../src/qe/run-record.js';
+import { anchorPath, closeRecord, judgeRecord, note, recordPath } from '../../src/qe/run-record.js';
 
 /**
  * A record written to a real file, closed, and read back — which is the half of `AUD-1` and
@@ -109,5 +109,74 @@ test.describe('what the appender refuses', () => {
     expect(await closeRecord(recordPath(home())), 'there is nothing to declare complete').toContain(
       'no record to close',
     );
+  });
+});
+
+test.describe('a record its own producer cannot quietly rewrite', () => {
+  /**
+   * **What the chain alone could not see, confirmed by reading the code on 2026-12-01.** The
+   * chain catches a careless edit. It catches nothing from an actor who can recompute every hash,
+   * and that actor is the run: the agent's file tools are confined to its worktree, but the shell
+   * guard refuses only git writes, nested runs, `.env` reads, environment reassignment and
+   * unapproved hosts — so a shell can write outside the worktree, and a forged record that
+   * re-chains cleanly verified.
+   *
+   * The anchor is written as each row is appended, and judgement compares the two. Forging now
+   * means forging both, in the same order, to the same length.
+   *
+   * **At its real strength, which is less than it sounds.** Both are bytes on a disk beside each
+   * other; the bound is that the agent's declared tools are refused both, not cryptography. This
+   * makes a careless forgery certain to show and a deliberate one more work. It does not make one
+   * impossible, and a check believed stronger than it is would be worse than the gap.
+   */
+  test('should anchor every row as it is appended, without being asked to', async () => {
+    const path = recordPath(home());
+    await note(path, { kind: 'run-opened' });
+    await note(path, { kind: 'gate', passed: true });
+
+    const anchor = readFileSync(anchorPath(path), 'utf8').trim().split('\n');
+    expect(
+      anchor,
+      'an anchor the caller has to remember to write is an anchor that will be forgotten, which is the quiet opt-out this requirement is about',
+    ).toHaveLength(2);
+    expect(anchor[0], 'each line fixes a row by position and hash').toMatch(/^1 [0-9a-f]{8,}$/);
+  });
+
+  test('should fail a forged record that re-chains cleanly', async () => {
+    const path = recordPath(home());
+    await note(path, { kind: 'run-opened' });
+    await note(path, { kind: 'gate', passed: false, because: 'a defect was found' });
+    await closeRecord(path);
+    expect((await judgeRecord(path, ['src/qe/gate.ts'])).verdict).toBe('PASS');
+
+    // A forgery of the shape this requirement exists for: the record is rebuilt from scratch so
+    // every hash links, and the inconvenient verdict is gone.
+    const honest = readFileSync(path, 'utf8');
+    const forgedHome = home();
+    const forged = recordPath(forgedHome);
+    await note(forged, { kind: 'run-opened' });
+    await note(forged, { kind: 'gate', passed: true });
+    await closeRecord(forged);
+    writeFileSync(path, readFileSync(forged, 'utf8'), 'utf8');
+    expect(readFileSync(path, 'utf8'), 'the forgery must really differ').not.toBe(honest);
+
+    const verdict = await judgeRecord(path, ['src/qe/gate.ts']);
+    expect(
+      verdict.verdict,
+      'a record that relinks cleanly is exactly what an actor who can recompute hashes produces, and it passed before the anchor existed',
+    ).toBe('FAIL');
+  });
+
+  test('should fail a record whose anchor was removed', async () => {
+    const path = recordPath(home());
+    await note(path, { kind: 'run-opened' });
+    await closeRecord(path);
+    rmSync(anchorPath(path));
+
+    const verdict = await judgeRecord(path, ['src/qe/gate.ts']);
+    expect(
+      verdict.verdict,
+      'a check that can be skipped by deleting its input is not a check — the shape AUD-2 already closes for the record itself',
+    ).toBe('FAIL');
   });
 });
