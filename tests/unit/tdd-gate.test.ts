@@ -147,3 +147,33 @@ test.describe('what cannot be excused', () => {
     }
   });
 });
+
+test.describe('what the verdict must not claim', () => {
+  /**
+   * **The trap this pins shut.** The PASS message used to read "so each states a requirement the
+   * code did not already meet" — an inference from *the test failed* to *the test states a
+   * requirement*, which this gate cannot make. A test written about the implementation, asserting
+   * an internal shape that does not exist yet, fails without it too: it passes this gate while
+   * being maximally coupled to the code, the exact thing test-first exists to avoid.
+   *
+   * That sentence goes into a run record, so the record would have carried a claim nobody
+   * measured. Writing it down is not a wording preference; it is the difference between a floor
+   * and a goal, and a gate mistaken for a goal changes what people write to satisfy it.
+   */
+  test('should not claim a sensitive test states a requirement', () => {
+    const verdict = tddVerdict({ ...base, outcomeWithoutChange: 'red' });
+    expect(verdict.verdict).toBe('PASS');
+    expect(
+      verdict.because,
+      'inferring a stated requirement from a failing test is a claim this gate cannot measure, and it would travel into the run record as if it had',
+    ).not.toMatch(/states a requirement the code/);
+  });
+
+  test('should say what it did measure, so a reader can weigh it', () => {
+    const verdict = tddVerdict({ ...base, outcomeWithoutChange: 'red' });
+    expect(
+      verdict.because.toLowerCase(),
+      'a verdict that does not name its own property is indistinguishable from one that measured something else',
+    ).toContain('sensitive');
+  });
+});

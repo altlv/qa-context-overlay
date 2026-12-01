@@ -96,9 +96,19 @@ there. Prefer checking that a variable exists over reading its value. The file g
 deleting files, production writes. Ask first. **This includes `git commit` and
 `git push`: confirm with the user before either.**
 
-**8b. Test first, measured as sensitivity, because ordering is not decidable from the tree.** A
-test states the requirement the code is about to meet, so it must be able to fail before that code
-exists. `npm run precommit` checks exactly that: it creates a detached worktree at `HEAD`, copies in
+**8b. A test states the requirement the code must meet. What is measured is weaker, and the gap is
+the point.** Writing the test first is a proxy for that rule, and ordering is not decidable from
+the tree anyway; what the gate measures is weaker still — that an added test _fails without the
+change it arrived with_. **Do not mistake the floor for the goal.** A test written about the
+implementation, asserting an internal shape that does not exist yet, fails without it too: it
+passes this gate while being maximally coupled to the code, which is the thing test-first exists to
+avoid. Read as a target, this check rewards implementation-shaped tests. What would reach the real
+property is a test citing a requirement that exists independently of the code, and `npm run red-bar`
+prints that citation beside every probe as information — 9 of 68 defined ids are named by any test
+and 0 of 193 mutations trace to one, so enforcing it today would refuse almost the whole suite.
+That join is the open work, not more gate.
+
+`npm run precommit` checks the floor: it creates a detached worktree at `HEAD`, copies in
 each test file the batch **adds**, runs each one **separately**, and refuses the batch if any of
 them passes while source changed. A test whose subject does not exist in that tree is settled
 without a run — it cannot load, which is the strongest red bar there is. The whole pass measured
@@ -179,6 +189,11 @@ npm run triage -- <file>  # triage a failure JSON (needs API key)
 npm run role -- <role> "<task>" --app <app> --env <env> [--preflight]
                           # run a role in its own worktree — docs/agent-workflows.md
 npm run fault-check -- <spec>   # does a spec notice its server failing
+npm run red-bar           # does each test this work adds fail without the change — the test-first
+                          # question, asked of a worktree at HEAD rather than of the commit's
+                          # shape. A step in every coding role's gate, and the same check
+                          # precommit runs. Exit 0 PASS, 1 FAIL, 2 COULD NOT CHECK. Names what it
+                          # did not probe: a browser-backed app spec needs its web server
 npm run known-defect-check -- --pattern <regexp> <test-file>...
                           # how many tests stand in for a defect, and whether each names it
 npm run subject-fault-check -- --entry <file> --suite <cmd>

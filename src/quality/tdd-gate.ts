@@ -1,9 +1,24 @@
 /**
  * Does each newly added test fail when this batch's source changes are absent?
  *
- * **The rule.** A test states a requirement the code is about to meet, so it must be able to fail
- * before that code exists. If an added test passes on a tree without the batch's source changes,
- * it states nothing the code did not already do, and it is refused.
+ * **The rule, and the gap between it and what is measured here.** A test exists to state the
+ * requirement the code must meet. That is the point of writing it first, and "written first" is
+ * only a proxy for it. This gate measures a weaker fact still: that an added test *fails without
+ * the batch's source changes*. A test passing without them states nothing the code did not already
+ * do, so it is refused — but failing without them does not make a test a statement of a
+ * requirement.
+ *
+ * **The trap, written down because it is a real property of this check.** A test written *about*
+ * the implementation — asserting an internal shape that does not exist yet — fails without that
+ * implementation too. It passes this gate while being maximally coupled to the code, which is the
+ * exact thing test-first exists to avoid. So a PASS here means "this test is sensitive to this
+ * change", never "this test states what the code is required to do". Read as the goal rather than
+ * as a floor, this check rewards implementation-shaped tests.
+ *
+ * What would reach the real property is a test citing a requirement that exists independently of
+ * the code. `src/quality/red-bar.ts` reports that citation beside every probe, as information:
+ * 9 of 68 defined ids are named by any test and 0 of 193 mutations trace to one, so enforcing it
+ * today would refuse almost the whole suite. Closing that is `PLAN.md`'s, not this file's.
  *
  * **Why this question replaced the commit's shape, on 2026-12-01.** The first version of this gate
  * ran the added tests on the tree as it arrived and refused them for passing while source changed,
@@ -73,7 +88,7 @@ export function tddVerdict(input: TddGateInput): TddVerdict {
   if (input.outcomeWithoutChange === 'red') {
     return {
       verdict: 'PASS',
-      because: `${added.join(', ')} failed without this batch's source changes, so each states a requirement the code did not already meet`,
+      because: `${added.join(', ')} failed without this batch's source changes, so each is sensitive to them. That is NOT evidence that any of them states a required behaviour — a test written about the implementation fails without it too`,
     };
   }
 
