@@ -15,6 +15,7 @@ import { TOKENS_PER_USD, budgetForTier, resolveModel } from '../agents/models.js
 import { describeBudget, describeSpend } from '../agents/budget-line.js';
 import { levelOfRole } from '../agents/subject-prompt.js';
 import { BROWSER_ACCESS, WALL_CLOCK_SECONDS, families, roles } from '../agents/roles.js';
+import { AUTHORITY, authorityFaults } from '../qe/authority.js';
 import { BROWSER_MCP_SERVER, browserMcpConfig, browserToolsFor } from '../qe/browser-tools.js';
 import type { SnapshotMode } from '../qe/browser-tools.js';
 import { launchChromium } from '../qe/browser-launch.js';
@@ -918,6 +919,48 @@ const budgetOnlyHandover = (): string | null =>
     atCeiling: false,
     budgetLeft: budget.remaining(),
   });
+
+/**
+ * `ID-2` — the declaration is checked against the grant before the run starts.
+ *
+ * The tool set is assembled below as `[...role.tools, ...browser.tools]`: the first half declared
+ * in the role's own file, the second computed from `BROWSER_ACCESS` and the environment's policy.
+ * Nothing stated the union in advance, so authority was whatever those two happened to agree on,
+ * and least privilege could not be checked against an intention nobody had written down.
+ *
+ * It runs here rather than with the other preflight checks because the browser set does not exist
+ * until the policy has been read — and still before any model call, which is what the requirement
+ * asks for. A mismatch in **either** direction refuses: a tool held but not declared is authority
+ * nobody asked for, and a tool declared but not granted means the declaration has stopped
+ * describing the run.
+ */
+const grantedTools = [...(role.tools ?? []), ...(browser?.tools ?? [])];
+const declaredAuthority = AUTHORITY[name];
+if (declaredAuthority === undefined) {
+  console.error(
+    `${name} declares no authority. Add it to AUTHORITY in src/qe/authority.ts — a role whose ` +
+      `environments, subjects and tools are unstated cannot be held to least privilege.`,
+  );
+  process.exit(2);
+}
+const authorityProblems = authorityFaults(
+  declaredAuthority,
+  {
+    tools: grantedTools,
+    environment: runTarget?.environment ?? null,
+    subject: runTarget?.app ?? null,
+  },
+  browser?.tools ?? [],
+);
+if (authorityProblems.length > 0) {
+  console.error(
+    `This run's authority does not match what ${name} declares:\n` +
+      authorityProblems.map((problem) => `  - ${problem}`).join('\n') +
+      `\nRefusing before the first model call. Either the grant is wrong or the declaration is, ` +
+      `and both are decided in a commit rather than at run time.`,
+  );
+  process.exit(2);
+}
 
 let result;
 try {

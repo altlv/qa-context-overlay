@@ -1620,6 +1620,42 @@ const MUTATIONS: Mutation[] = [
     source: 'Claude Opus 5 (FAIL-1, declared failure directions, 2026-12-01)',
     breaks: 'A declared direction that no test exercises must be named, not overlooked',
   },
+  {
+    file: 'src/qe/authority.ts',
+    find: '    if (!permitted.has(tool)) {',
+    replace: '    if (false) {',
+    source: 'Claude Opus 5 (ID-2, declared authority, 2026-12-01)',
+    breaks: 'A tool granted but not declared must be a fault',
+  },
+  {
+    file: 'src/qe/authority.ts',
+    find: '    if (!held.has(tool)) {',
+    replace: '    if (false) {',
+    source: 'Claude Opus 5 (ID-2, declared authority, 2026-12-01)',
+    breaks: 'A tool declared but not granted must be a fault, which is the other direction',
+  },
+  {
+    file: 'src/qe/authority.ts',
+    find: '  if (granted.environment !== null && !declared.environments.includes(granted.environment)) {',
+    replace:
+      '  if (granted.environment !== null && declared.environments.includes(granted.environment)) {',
+    source: 'Claude Opus 5 (ID-2, declared authority, 2026-12-01)',
+    breaks: 'A run against an environment the role never declared must be refused',
+  },
+  {
+    file: 'src/qe/authority.ts',
+    find: "  const permittedBrowser = declared.browser === 'none' ? [] : browserTools;",
+    replace: '  const permittedBrowser = browserTools;',
+    source: 'Claude Opus 5 (ID-2, declared authority, 2026-12-01)',
+    breaks: 'A role declaring no browser must not be handed browser tools',
+  },
+  {
+    file: 'src/qe/authority.ts',
+    find: '  return roleNames.filter((name) => declared[name] === undefined);',
+    replace: '  return [];',
+    source: 'Claude Opus 5 (ID-2, declared authority, 2026-12-01)',
+    breaks: 'A role with no declared authority must be named, not overlooked',
+  },
 ];
 
 /**

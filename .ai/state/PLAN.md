@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `c3d0f83` — the commit this file was last checked against. A file cannot name
+Head is `505b541` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -1598,6 +1598,67 @@ so sixteen green tests ran against code that `tsc` refused — unchecked index a
 `noUncheckedIndexedAccess`, in both the module and its own test file. Recorded because it is the
 same shape as every other entry in the standing hazard below: the instrument that was consulted
 could not give the answer that was wanted from it.
+
+### `ID-2` — a run's authority is declared, and the preflight refuses a mismatch — 2026-12-01
+
+**The gap, read out of the code rather than recalled.** A run's tool set is assembled at the call
+site as `[...role.tools, ...browser.tools]`. The first half is declared in the role's own file; the
+second is computed from the `BROWSER_ACCESS` lookup and the environment's policy. So the union
+handed to the SDK was **stated nowhere in advance** and nothing compared it with anything.
+Environments and subjects were declared nowhere at all: `policyFor(environment)` restricts what a
+session may _do_ somewhere, and nothing said whether a role may be there.
+
+`src/qe/authority.ts` now declares, per role, the tools, the browser level, the environments and
+the subjects, and `src/cli/role.ts` compares that with the grant before the first model call.
+A mismatch in **either** direction refuses: a tool held but not declared is authority nobody asked
+for, and a tool declared but not granted means the declaration has stopped describing the run.
+
+**Why the table is not derived from the role files.** A declaration read from the thing it checks
+compares the grant with itself. `tools` already sits in each role definition and `BROWSER_ACCESS`
+in another table; stating the declaration separately is what lets the two disagree, which is the
+only state worth detecting.
+
+**Vetting, as asked for, and one thing it caught.** The declaration was checked against today's
+grant by a one-off script — **8 roles, 0 disagreements** — deliberately _not_ as a test: a test
+asserting the two equal would force agreement and leave the preflight unable to catch a widening
+ever. The wiring was then proven by a real run: `unit-coder` against `countdown-timer --env prod`,
+a subject that declares `prod` and a role that declares only `local, test`. It refused, exit 2,
+after the budget line and before any model call, and in the same run the tool and browser
+comparisons produced **no** false faults — so both answers were observed at once.
+
+**A false pass I nearly recorded.** The first attempt also exited 2, and the exit code alone would
+have "confirmed" the check. It had stopped at an earlier readiness refusal — `nothing named to
+test` — and never reached the authority block at all. Only matching on the message text
+distinguished them. Same shape as the `No tests found` reading the day before.
+
+**A hole in my own tests, found by writing a mutation rather than by thinking.**
+`rolesWithoutAuthority` had only positive cases: every assertion compared the real table against
+the real roles and expected an empty answer, so a version that always returned nothing would have
+satisfied all of them. A completeness rule that can only say "nothing is missing" is not one. The
+negative case is now there, and the mutation is caught.
+
+Five mutations, each applied and **confirmed caught**; **202 anchors, all resolving to exactly one
+place**. `npm test` 1484 passed, `assert-quality` 0 findings across 118 spec files.
+
+**What this does not establish.** The declarations pin _today's_ authority; they are not an audit
+of whether today's authority is least privilege. A role over-granted before this landed is
+over-granted after it, and this check will defend that faithfully. What it stops is silent widening
+from here.
+
+**Needs the user's review: the `environments` values are a proposal, not a measurement.** Nothing
+in the repository recorded which environments a role may run in, so there was nothing to read. The
+reading taken: coders and the planner get `local, test`, because a coder edits code and runs suites
+and production is meaningless for it; `testability-reviewer` and `exploratory-tester` get `prod` as
+well, since observing a live page's testability is ordinary work and `policyFor('prod')` exists
+precisely for a chartered session with writes and destructive controls off;
+`failure-investigator` gets `local, test`, because it localises a failure the harness already
+recorded and a production incident is a different task rather than this one widened. Any of these
+could be wrong in the direction of **too narrow**, which shows up as a refused run rather than as a
+widened one.
+
+**Side effect of the verification run**, left in place rather than deleted: a run worktree
+`qa-context-overlay-runs/unit-coder-2026-12-01T18-37-13-852Z` and its session folder. Item 36 is
+the standing entry for this — nothing removes run worktrees, and there are now 29.
 
 ### `FAIL-1` met, and it found two guards failing the wrong way on its first run — 2026-12-01
 
