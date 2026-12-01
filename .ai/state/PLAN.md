@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `47909ac` — the commit this file was last checked against. A file cannot name
+Head is `14df172` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -1598,6 +1598,73 @@ so sixteen green tests ran against code that `tsc` refused — unchecked index a
 `noUncheckedIndexedAccess`, in both the module and its own test file. Recorded because it is the
 same shape as every other entry in the standing hazard below: the instrument that was consulted
 could not give the answer that was wanted from it.
+
+### The floor is sensitivity; the rule is that a test states a requirement — 2026-12-01
+
+Caught by the user immediately after the gate was wired, and it is the sharpest correction of the
+day. The focus belongs on **test creation as the requirement for code that does not exist yet**,
+not on "test written first", which looks the same and is not. The gate measures something weaker
+again: that an added test _fails without the change it arrived with_.
+
+**The trap, which was already in the code.** The PASS verdict read "so each states a requirement
+the code did not already meet" — an inference from _it failed_ to _it states a requirement_, which
+nothing here can make. A test written **about** the implementation, asserting an internal shape
+that does not exist yet, fails without it too: it passes the gate while being maximally coupled to
+the code, the exact thing test-first exists to avoid. So read as a target rather than a floor, this
+check **rewards implementation-shaped tests**. That sentence was bound for every run record, so the
+record would have carried a claim nobody measured — the standing failure of this repository, this
+time written by the check built to prevent it. Two tests now pin the verdict shut against it.
+
+**What reaches the real property, and what it costs today.** A test citing a requirement that
+exists independently of the code. `npm run red-bar` now prints that beside every probe as
+information, validated against the register rather than a pattern — because `UTF-8`, `GONE-4` and
+`CAL-9` match the shape and none is a requirement, the third appearance of that one confusion this
+week. It is deliberately **not** a gate: 9 of 68 defined ids are named by any test and 0 of 193
+mutations trace to one, so enforcing it would refuse almost the whole suite. The first run of it
+reported the honest thing about this very batch — `tests/unit/run-gate-test-first.test.ts` cites no
+requirement: sensitive to the change, with nothing saying the change was required.
+
+**So the join is the work, not more gate.** Requirement id to test to mutation. Everything above is
+a floor that stops a vacuous test, and no floor makes a test a statement of intent.
+
+### Test-first became a condition of a coding role's run — 2026-12-01
+
+Until now the rule bound only a person. `npm run precommit` asked it before a handover, and
+`planGate` had twelve steps — changed tests pass, tests pass together, assertion floor, known
+defects, process fault, mutation strength, assert-quality, changed specs pass, fault check, design,
+report — of which **not one** asked whether the run's added tests could have failed. Nothing in a
+role run called `precommit`. So a coding agent could write the implementation first and clear its
+gate, in the one place the rule was always meant to bite: the intent stated at the outset was a
+precondition in a coding role's setup, not a check on a human's commit. The step nearest to it,
+`changed test passes`, confirms a test passes _with_ the implementation — the green half, which
+says nothing about whether it could ever go red.
+
+`npm run red-bar` is that question as a command, and it is now the first step of every coding
+role's gate. It took **3.7s** on this tree. Two things it does not cover are declared rather than
+implied: a browser-backed app spec under `apps/` is named as NOT PROBED, because probing one would
+start its web server and measure the environment instead of the test; and a subject declaring a
+test stack of its own is recorded under the gate's `notRun`, because the probe runs this
+repository's Playwright and would read a `node --test` file as unrunnable, failing a run that did
+nothing wrong.
+
+**A path fault of exactly the shape this repository has recorded before.** The probe linked
+`resolve('node_modules')` into its worktree, which does not exist inside a role run's worktree —
+the same fault logged against a subject worktree on 2026-09-24, repeated in a new place. It now
+derives the directory from an already-resolved tool path, in `src/tool-paths.ts`, which exists for
+this reason.
+
+**The rename broke a mutation anchor, and nothing would have said so until a sweep ran.** Renaming
+`addedTestsOutcome` to `outcomeWithoutChange` left a mutation pointing at a field that no longer
+exists. The anchor check lives _inside_ `mutate`, after a 65s baseline, so a stale anchor is found
+only partway into a run — and a run was what the day's hazard had already been. Checked with a
+throwaway script instead: **193 anchors, all resolving to exactly one place.** Four mutations were
+added for the new rules and each was applied and **confirmed caught** by its covering test, rather
+than assumed to be.
+
+**Named gap: `mutate` has no way to check its anchors without running.** `--coverage` exits early
+and nothing else does. A sweep rewrites source in place, so on a tree with uncommitted work the
+only cheap way to validate the set today is a script written by hand. An `--anchors` mode belongs
+beside `--coverage`.
 
 ### Test-first stopped using the commit's shape as evidence — 2026-12-01
 

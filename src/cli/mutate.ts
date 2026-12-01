@@ -1539,8 +1539,8 @@ const MUTATIONS: Mutation[] = [
   },
   {
     file: 'src/quality/tdd-gate.ts',
-    find: "  if (input.addedTestsOutcome === 'red') {",
-    replace: "  if (input.addedTestsOutcome !== 'not-run') {",
+    find: "  if (input.outcomeWithoutChange === 'red') {",
+    replace: "  if (input.outcomeWithoutChange !== 'not-run') {",
     source: 'Claude Opus 5 (the test-first rule, 2026-11-30)',
     breaks: 'A newly added test that passes must be refused, not read as a red bar',
   },
@@ -1557,6 +1557,35 @@ const MUTATIONS: Mutation[] = [
     replace: "    if (source === '') tally.missing += 1;",
     source: 'Claude Opus 5 (the provenance field, 2026-11-30)',
     breaks: 'A whitespace-only source must count as missing, not as a declared source',
+  },
+  {
+    file: 'src/qe/run-gate.ts',
+    find: '    if (changed.length === 0) {',
+    replace: '    if (changed.length >= 0) {',
+    source: 'Claude Opus 5 (binding test-first to a coding role gate, 2026-12-01)',
+    breaks: 'A coding run that changed something must be given the test-first step',
+  },
+  {
+    file: 'src/quality/red-bar.ts',
+    find: '  if (/no tests found/i.test(output)) {',
+    replace: '  if (false) {',
+    source: 'Claude Opus 5 (reading a red-bar probe, 2026-12-01)',
+    breaks: 'A run nobody can interpret must not be read as the red bar that lets a commit through',
+  },
+  {
+    file: 'src/quality/red-bar.ts',
+    find: '  if (readings.length === 0) {',
+    replace: '  if (readings.length >= 0) {',
+    source: 'Claude Opus 5 (reading a red-bar probe, 2026-12-01)',
+    breaks: 'A batch of readings must be judged, not reported as unmeasured',
+  },
+  {
+    file: 'src/quality/tdd-gate.ts',
+    find: '  if (source.length === 0) {',
+    replace: '  if (source.length >= 0) {',
+    source: 'Claude Opus 5 (test-first by sensitivity, 2026-12-01)',
+    breaks:
+      'A test passing without the source change it arrived with must be refused, not read as a backfill',
   },
 ];
 

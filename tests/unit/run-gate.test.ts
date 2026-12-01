@@ -29,8 +29,14 @@ test.describe('the coding gate', () => {
     expect(
       names(plan),
       'each is a claim the agent makes about its own work, re-checked by the runner',
-    ).toEqual(['assert-quality', 'changed specs pass', 'fault check', 'report']);
-    expect(plan.steps[0]?.args.slice(-1)).toEqual(['apps/todo-fixture/tests/add.ui.spec.ts']);
+    ).toEqual(['test-first', 'assert-quality', 'changed specs pass', 'fault check', 'report']);
+    // Found by name rather than position: a step added at the front of the plan should not
+    // break an assertion about which file assert-quality is given.
+    const quality = plan.steps.find((step) => step.name === 'assert-quality');
+    expect(
+      quality?.args.slice(-1),
+      'the quality gate must be pointed at the spec the run changed',
+    ).toEqual(['apps/todo-fixture/tests/add.ui.spec.ts']);
   });
 
   test('should run the specs in the run’s environment, never the registry default', () => {

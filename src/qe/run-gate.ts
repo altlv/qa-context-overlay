@@ -151,6 +151,38 @@ export function planGate(input: {
   if (input.family === 'coding' && input.role !== 'testability-reviewer') {
     const specs = changed.filter((path) => SPEC.test(path));
 
+    /**
+     * Test-first, which bound only a person until 2026-12-01.
+     *
+     * This gate had twelve steps and none of them asked whether the run's added tests could have
+     * failed; nothing in a role run called `precommit`, where the rule lived. So a coding agent
+     * could write the implementation first and clear its gate — the one place the rule was meant
+     * to bite, since the intent was always a precondition on a coding role rather than a check on
+     * a human's handover. The step above it, `changed test passes`, confirms a test passes *with*
+     * the implementation: the green half, which says nothing about whether it could ever go red.
+     *
+     * A subject with a test stack of its own is not covered. The probe runs this repository's
+     * Playwright, which would read a `node --test` file as unrunnable and fail a run that did
+     * nothing wrong, so it is declared skipped instead. An unstated omission is how a gate comes
+     * to be trusted for something it never checked.
+     */
+    if (changed.length === 0) {
+      // A run that changed nothing has nothing to probe, and the plan already says so under
+      // `no spec file changed`. Adding a step that reports "nothing to probe" would be a second
+      // way of saying it, and a passing step is a worse way.
+    } else if (input.testStack === undefined) {
+      steps.push({
+        name: 'test-first',
+        args: [TSX, script('src/cli/red-bar-check.ts')],
+        env: {},
+      });
+    } else {
+      notRun.push(
+        'test-first — the probe runs this repository own Playwright, and this run worktree ' +
+          'declares a test stack of its own',
+      );
+    }
+
     // A subject's tests are not specs. The run's worktree *is* a worktree of the subject, so
     // the changed paths are relative to it and the subject's own runner applies. Before this,
     // the gate reported nothing to check for every subject that does not use Playwright —

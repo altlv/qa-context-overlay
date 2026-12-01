@@ -307,7 +307,14 @@ const BARE_REFERENCE = /\b[A-Z]{2,5}-\d+\b/g;
 const RANGE = /`([A-Z]{2,5})-(\d+)`–`\1-(\d+)`/g;
 
 /** Ids defined in the register, in order, including any defined more than once. */
-function definedIds(register: string): string[] {
+/**
+ * The requirement ids the register actually defines.
+ *
+ * Exported because an id-shaped string is not an id: UTF-8, GONE-4 and CAL-9 all match the shape
+ * and none is a requirement. Anything asking whether a test cites a requirement has to ask the
+ * register, never the pattern.
+ */
+export function definedIds(register: string): string[] {
   return [...register.matchAll(DEFINITION)].map((m) => m[1] ?? '');
 }
 

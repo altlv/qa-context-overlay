@@ -22,3 +22,22 @@ export const PLAYWRIGHT_CLI = require.resolve('@playwright/test/cli');
 export const PLAYWRIGHT_MCP_DIR = dirname(require.resolve('@playwright/mcp/package.json'));
 
 export const PLAYWRIGHT_MCP_CLI = join(PLAYWRIGHT_MCP_DIR, 'cli.js');
+
+/**
+ * The `node_modules` the harness's own tools were resolved from.
+ *
+ * Derived from a resolved tool path rather than from the working directory, for the reason this
+ * whole module exists: a role run's worktree has no `node_modules` of its own. The test-first
+ * probe creates a worktree and links a runner into it, and `resolve('node_modules')` there pointed
+ * at a directory that does not exist — so the probe reported that it could not be set up, the
+ * verdict became COULD NOT CHECK, and a run was failed by the harness's own path rather than by
+ * anything a role did. Exactly the fault recorded against the subject worktree on 2026-09-24,
+ * repeated in a new place.
+ */
+export const NODE_MODULES_DIR = (() => {
+  const match = /^(.*[/\\]node_modules)[/\\]/.exec(PLAYWRIGHT_CLI);
+  // A checkout with hoisted or linked dependencies could resolve the runner from outside any
+  // `node_modules` at all. Returning the conventional path is no worse than guessing, and the
+  // probe's own `symlinkSync` failure is what reports it, as `not-run` rather than a pass.
+  return match?.[1] ?? join(process.cwd(), 'node_modules');
+})();

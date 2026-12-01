@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { combineReadings, interpretProbe, missingLocalImports } from '../../src/quality/red-bar.js';
+import {
+  citedRequirements,
+  combineReadings,
+  interpretProbe,
+  missingLocalImports,
+} from '../../src/quality/red-bar.js';
 
 /**
  * Reading the result of running an added test against a tree without the change.
@@ -159,5 +164,50 @@ test.describe('a batch of added tests, each read on its own', () => {
 
   test('should be unmeasured when there was nothing to read', () => {
     expect(combineReadings([]).outcome).toBe('not-run');
+  });
+});
+
+test.describe('whether an added test cites a requirement at all', () => {
+  /**
+   * **The distinction this measures, and why the sensitivity check does not reach it.** The point
+   * of writing the test first is that it *states the requirement the code must meet*. "It fails
+   * without the implementation" is a weaker fact that follows from that, and does not imply it: a
+   * test written *about* the implementation — asserting an internal shape that does not exist yet —
+   * fails without it too, and passes the probe while being maximally coupled to the code. Treating
+   * the probe as the goal therefore rewards exactly the thing test-first exists to avoid.
+   *
+   * So this is reported beside the probe as information, never as a gate: of 68 defined ids only 9
+   * are named by any test, and 0 of 193 mutations trace to one. A rule that refused every test
+   * without a citation would refuse almost the whole suite.
+   *
+   * **Matching the shape is not enough, which is the third appearance of one error this week.**
+   * `UTF-8`, `GONE-4` and `CAL-9` all match an id pattern and are not requirements — the register
+   * stops at `CAL-4`. An id counts only when the register defines it.
+   */
+  const defined = ['LED-1', 'AUD-2', 'VER-3'];
+
+  test('should name the requirements a test cites', () => {
+    const source = 'test("x", () => {}); // covers `LED-1` and `AUD-2`';
+    expect(
+      citedRequirements(source, defined).sort(),
+      'a test that names the requirement it came from is the only evidence that it states one rather than describing the code',
+    ).toEqual(['AUD-2', 'LED-1']);
+  });
+
+  test('should not count an id-shaped string the register does not define', () => {
+    const source = 'const encoding = "UTF-8"; // and `CAL-9`, `GONE-4`';
+    expect(
+      citedRequirements(source, defined),
+      'counting a shape as a citation is how a coverage figure grows without any requirement being covered',
+    ).toEqual([]);
+  });
+
+  test('should report nothing for a test that cites nothing', () => {
+    expect(citedRequirements('expect(1).toBe(1);', defined)).toEqual([]);
+  });
+
+  test('should count each cited requirement once however often it appears', () => {
+    const source = '`LED-1` `LED-1` `LED-1`';
+    expect(citedRequirements(source, defined)).toEqual(['LED-1']);
   });
 });

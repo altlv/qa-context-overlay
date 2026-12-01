@@ -151,3 +151,32 @@ export function combineReadings(readings: readonly FileReading[]): ProbeReading 
       .join('; ')}`,
   };
 }
+
+/**
+ * The requirements an added test cites, counting only ids the register actually defines.
+ *
+ * **Why this sits beside the probe and is not part of its verdict.** The point of writing the test
+ * first is that it states the requirement the code must meet. "It fails without the
+ * implementation" is a weaker fact that follows from that and does not imply it: a test written
+ * *about* the implementation — asserting an internal shape that does not exist yet — also fails
+ * without it, passes the probe, and is maximally coupled to the code. So the probe is necessary and
+ * not sufficient, and treating it as the goal rewards the very thing test-first exists to avoid.
+ *
+ * It is reported as information rather than enforced because enforcing it today would refuse
+ * almost the whole suite: of 68 defined ids, 9 are named by any test, and 0 of 193 mutations trace
+ * to one. Measuring it on every run is how that figure stops being something nobody sees.
+ *
+ * **An id-shaped string is not an id.** `UTF-8`, `GONE-4` and `CAL-9` all match the shape and are
+ * not requirements — the register stops at `CAL-4`. Counting shapes is the same error that gave the
+ * repo map a wrong coverage figure, made the probe announce a red bar for modules that will never
+ * exist, and put a fixture path in the test inventory: three instances in one week, so the register
+ * is the authority here, never the pattern.
+ */
+export function citedRequirements(source: string, defined: readonly string[]): string[] {
+  const known = new Set(defined);
+  const cited = new Set<string>();
+  for (const match of source.matchAll(/\b[A-Z]{2,5}-\d+\b/g)) {
+    if (known.has(match[0])) cited.add(match[0]);
+  }
+  return [...cited].sort();
+}

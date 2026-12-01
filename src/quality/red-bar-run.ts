@@ -27,9 +27,9 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { PLAYWRIGHT_CLI } from '../tool-paths.js';
+import { NODE_MODULES_DIR, PLAYWRIGHT_CLI } from '../tool-paths.js';
 import {
   combineReadings,
   interpretProbe,
@@ -70,7 +70,7 @@ export function probeWithoutChange(addedTests: readonly string[]): ProbeReading 
     try {
       // 'junction' is honoured on Windows, where a symlink would need elevation, and ignored
       // elsewhere.
-      symlinkSync(resolve('node_modules'), join(probe, 'node_modules'), 'junction');
+      symlinkSync(NODE_MODULES_DIR, join(probe, 'node_modules'), 'junction');
     } catch {
       return { outcome: 'not-run', how: 'the test runner could not be linked into the worktree' };
     }
