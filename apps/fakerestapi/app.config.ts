@@ -7,7 +7,7 @@ const config: AppConfig = {
   environments: {
     // A public practice API, offered for exactly this. `test` is the honest
     // label: writes are expected here, and its data is nobody's real data.
-    test: { baseURL: 'https://fakerestapi.azurewebsites.net' },
+    test: { care: 'shared', baseURL: 'https://fakerestapi.azurewebsites.net' },
   },
   defaultEnvironment: 'test',
   external: true,

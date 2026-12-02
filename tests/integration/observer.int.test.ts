@@ -119,7 +119,7 @@ test.describe('the harness and the agent share one browser', () => {
   test('should see the page Playwright MCP itself navigated', async () => {
     const shared = await sharedBrowser();
     const config = browserMcpConfig(
-      policyFor('local'),
+      policyFor('disposable'),
       'http://127.0.0.1',
       'artifacts/browser',
       'none',

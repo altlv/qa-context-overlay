@@ -37,14 +37,14 @@ const declared = (over: Partial<DeclaredAuthority> = {}): DeclaredAuthority => (
   role: 'example',
   tools: ['Read', 'Grep'],
   browser: 'none',
-  environments: ['local'],
+  care: ['disposable'],
   subjects: 'any-registered',
   ...over,
 });
 
 const granted = (over: Partial<GrantedAuthority> = {}): GrantedAuthority => ({
   tools: ['Read', 'Grep'],
-  environment: 'local',
+  care: 'disposable',
   subject: null,
   ...over,
 });
@@ -99,16 +99,16 @@ test.describe('a tool declared but not granted', () => {
   });
 });
 
-test.describe('an environment or subject outside the declaration', () => {
-  test('should refuse an environment the role did not declare', () => {
+test.describe('a care level or subject outside the declaration', () => {
+  test('should refuse a care level the role did not declare', () => {
     expect(
       authorityFaults(
-        declared({ environments: ['local', 'test'] }),
-        granted({ environment: 'prod' }),
+        declared({ care: ['disposable', 'shared'] }),
+        granted({ care: 'real-system' }),
         [],
       ).join(' '),
-      'policyFor restricts what a session may do in an environment; nothing said whether the role may be there at all',
-    ).toContain('prod');
+      'policyFor restricts what a session may do where it is; nothing said whether the role may be somewhere that costly at all',
+    ).toContain('real-system');
   });
 
   test('should refuse a subject outside an explicit subject list', () => {
@@ -134,7 +134,7 @@ test.describe('an environment or subject outside the declaration', () => {
 
   test('should pass when a run has no target at all', () => {
     expect(
-      authorityFaults(declared(), granted({ environment: null, subject: null }), []),
+      authorityFaults(declared(), granted({ care: null, subject: null }), []),
       'a run with no subject reaches no environment, and inventing a fault there would make the check noise',
     ).toEqual([]);
   });
@@ -148,11 +148,11 @@ test.describe('the declaration table as it stands', () => {
     ).toEqual([]);
   });
 
-  test('should declare at least one environment for every role', () => {
+  test('should declare at least one care level for every role', () => {
     for (const entry of Object.values(AUTHORITY)) {
       expect(
-        entry.environments.length,
-        `${entry.role} declares no environment, which reads as "nowhere" and would refuse every run`,
+        entry.care.length,
+        `${entry.role} declares no care level, which reads as "nowhere" and would refuse every run`,
       ).toBeGreaterThan(0);
     }
   });

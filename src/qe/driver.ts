@@ -93,7 +93,7 @@ function refusal(
   // tagged `@writes` is a statement that the case changes server state whatever it
   // clicks to get there, so it is checked on the tag rather than on the element.
   if (idea.tag === '@writes' && !policy.allowWrites) {
-    return `changes server state, which is not permitted on ${policy.environment}`;
+    return `changes server state, which is not permitted on ${policy.care}`;
   }
 
   // An untagged idea is one whose effect `ideasFor` could not establish — a login
@@ -101,7 +101,7 @@ function refusal(
   // read-only would put exactly the unproven case on the environment least able to
   // absorb it.
   if (idea.tag === null && !policy.allowWrites) {
-    return `effect not established (${idea.untagged ?? 'untagged'}), and an unproven effect is not a read on ${policy.environment}`;
+    return `effect not established (${idea.untagged ?? 'untagged'}), and an unproven effect is not a read on ${policy.care}`;
   }
 
   const verdict = actionAllowed(policy, {

@@ -16,6 +16,7 @@ const config: AppConfig = {
     // unexamined frame, which reads as a nearly empty, clean page — the exact blind
     // spot `docs/definition-of-done.md` names in its own example.
     test: {
+      care: 'shared',
       baseURL:
         'https://exploratory-testing-academy.github.io/capture-the-bugs/targets/eprimer/app/',
     },

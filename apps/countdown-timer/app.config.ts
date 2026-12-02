@@ -7,7 +7,7 @@ const config: AppConfig = {
   environments: {
     // Someone else's live site. It is a practice app, but it is still production
     // for whoever runs it, and the policy that follows from that is the right one.
-    prod: { baseURL: 'https://testpages.eviltester.com' },
+    prod: { care: 'real-system', baseURL: 'https://testpages.eviltester.com' },
   },
   defaultEnvironment: 'prod',
   scanScope: 'main',

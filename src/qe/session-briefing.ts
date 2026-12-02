@@ -60,14 +60,14 @@ function reach(policy: ExplorationPolicy, access: BrowserAccess): string {
   if (access === 'observe') {
     return (
       'Yours is an auditing role, so you hold observation tools only, on every' +
-      ' environment — clicking and typing are absent by design rather than by policy,' +
+      ' target — clicking and typing are absent by design rather than by policy,' +
       ' and a disposable fixture is no argument for widening that. Report what it put' +
       ' out of reach.'
     );
   }
   if (!policy.allowWrites) {
     return (
-      `The ${policy.environment} policy grants observation only — no clicking, typing` +
+      `The ${policy.care} policy grants observation only — no clicking, typing` +
       ' or form submission. Those tools are not discouraged, they are absent. Report' +
       ' what you could not reach rather than working around it.'
     );
@@ -80,7 +80,7 @@ export function sessionBriefing(input: BriefingInput): string {
   const actions = input.actions ?? '';
 
   const lines = [
-    `Target: ${target} (environment: ${policy.environment}).`,
+    `Target: ${target} (care: ${policy.care} — what a mistake costs here).`,
     opening(map !== ''),
     reach(policy, access),
     policy.stayOnOrigin ? 'The browser is confined to that origin; requests elsewhere fail.' : '',

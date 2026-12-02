@@ -63,7 +63,7 @@ export function targets(): Target[] {
             ? { webServer: port === undefined ? config.webServer : { ...config.webServer, port } }
             : {}),
           ...(config.note !== undefined ? { note: config.note } : {}),
-          policy: policyFor(environment),
+          policy: policyFor(config.care),
         };
       },
     ),
@@ -107,19 +107,19 @@ export function effectAllowed(
   if (has(EFFECT_TAGS.destructive) && !policy.allowDestructive) {
     return {
       allowed: false,
-      reason: `destructive tests do not run on ${policy.environment}`,
+      reason: `destructive tests do not run on ${policy.care}`,
     };
   }
   if (has(EFFECT_TAGS.writes) && !policy.allowWrites) {
-    return { allowed: false, reason: `writing tests do not run on ${policy.environment}` };
+    return { allowed: false, reason: `writing tests do not run on ${policy.care}` };
   }
   if (has(EFFECT_TAGS.readOnly)) return { allowed: true };
 
   // Nothing declared. Safe only where a mistake is cheap.
-  if (policy.environment === 'local') return { allowed: true };
+  if (policy.care === 'disposable') return { allowed: true };
   return {
     allowed: false,
-    reason: `untagged test has an unknown effect, so it does not run on ${policy.environment} — tag it ${EFFECT_TAGS.readOnly} if it changes nothing`,
+    reason: `untagged test has an unknown effect, so it does not run on ${policy.care} — tag it ${EFFECT_TAGS.readOnly} if it changes nothing`,
   };
 }
 

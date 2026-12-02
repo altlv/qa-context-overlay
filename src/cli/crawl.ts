@@ -1,7 +1,7 @@
 import '../env.js';
 import { chromium, type Browser } from '@playwright/test';
 import { crawlSite, formatCrawl, USER_AGENT } from '../tools/crawl.js';
-import { isEnvironment, policyFor } from '../qe/exploration-policy.js';
+import { declaredCare, policyFor } from '../qe/exploration-policy.js';
 
 const seed = process.argv[2];
 
@@ -15,12 +15,12 @@ if (seed === undefined) {
   process.exit(2);
 }
 
-const declared = process.env.EXPLORE_ENV;
-if (declared !== undefined && !isEnvironment(declared)) {
-  console.error(`EXPLORE_ENV must be local, test or prod — got "${declared}"`);
+const care = declaredCare(process.env.EXPLORE_CARE);
+if ('error' in care) {
+  console.error(care.error);
   process.exit(2);
 }
-const policy = policyFor(isEnvironment(declared) ? declared : 'local');
+const policy = policyFor(care.care);
 
 const number = (name: string): number | null => {
   const raw = process.env[name];
@@ -94,9 +94,7 @@ const render = async (
   }
 };
 
-console.log(
-  `Environment: ${policy.environment} — at most ${maxPages} page(s), ${delayMs}ms apart.\n`,
-);
+console.log(`Environment: ${policy.care} — at most ${maxPages} page(s), ${delayMs}ms apart.\n`);
 
 try {
   const result = await crawlSite(seed, {

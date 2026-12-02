@@ -13,7 +13,7 @@ const MAP = '--- THE MAP ---\n3 controls, 1 fragile';
 const brief = (over: Partial<Parameters<typeof sessionBriefing>[0]> = {}): string =>
   sessionBriefing({
     target: 'https://example.com',
-    policy: policyFor('local'),
+    policy: policyFor('disposable'),
     access: 'full',
     map: '',
     ...over,
@@ -29,10 +29,13 @@ test.describe('naming the target', () => {
     ).toContain('https://shop.example/cart');
   });
 
-  test('should name the environment, so the agent knows which rules it is under', () => {
-    expect(brief({ policy: policyFor('prod') }), 'the policy in force must be stated').toContain(
-      'prod',
-    );
+  test('should name the care level, so the agent knows what a mistake costs here', () => {
+    // Named care rather than the deployment slot from 2026-12-02: the slot never implied the
+    // bounds, and this briefing is about what the session may do.
+    expect(
+      brief({ policy: policyFor('real-system') }),
+      'the policy in force must be stated',
+    ).toContain('real-system');
   });
 });
 
@@ -73,7 +76,7 @@ test.describe('the opening move', () => {
 
 test.describe('what the session may do', () => {
   test('should tell a read-only session the tools are absent, not discouraged', () => {
-    const text = brief({ policy: policyFor('prod') });
+    const text = brief({ policy: policyFor('real-system') });
     expect(
       text,
       'an agent that thinks a tool is discouraged will try it and burn a turn discovering the policy',
@@ -83,7 +86,7 @@ test.describe('what the session may do', () => {
   test('should say so for an auditing role even where the environment is permissive', () => {
     // local grants every tier; the ceiling is the role's own, so the reason given has
     // to be the role rather than the environment.
-    const text = brief({ policy: policyFor('local'), access: 'observe' });
+    const text = brief({ policy: policyFor('disposable'), access: 'observe' });
     expect(text, 'an observe-ceiling role must be told why it cannot click here').toMatch(
       /auditing role/i,
     );
@@ -91,7 +94,7 @@ test.describe('what the session may do', () => {
 
   test('should let a full role on a disposable fixture know it can act', () => {
     expect(
-      brief({ policy: policyFor('local'), access: 'full' }),
+      brief({ policy: policyFor('disposable'), access: 'full' }),
       'a full role on local must not be told it is read-only',
     ).toContain('You may interact');
   });
@@ -101,7 +104,7 @@ test.describe('how the limits are phrased', () => {
   test('should present the action limit as a backstop, never as an allowance', () => {
     // Stating "you have 200 actions" anchors the model toward spending them. Same
     // number, opposite pull.
-    const text = brief({ policy: policyFor('local') });
+    const text = brief({ policy: policyFor('disposable') });
     expect(text, 'a stated allowance gets spent').not.toMatch(/you have \d+ actions/i);
     expect(text, 'the limit must read as a failure signal, not a quota').toContain('backstop');
     expect(text).toMatch(/fewer actions is a better session/i);

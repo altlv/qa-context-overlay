@@ -17,6 +17,7 @@ const config: AppConfig = {
     "The Polymer Project's demo shop. A Web Components storefront whose controls sit behind shadow roots — the hardest element-identity case available, and read-only to browse.",
   environments: {
     test: {
+      care: 'shared',
       baseURL: 'https://shop.polymer-project.org',
       note: 'read-only browsing only — client-side cart, no account, no payment path',
     },

@@ -39,6 +39,7 @@ const config: AppConfig = {
      * `prod` would buy no safety while costing the interaction.
      */
     test: {
+      care: 'shared',
       baseURL: 'https://demoqa.com',
       note:
         'Pages are per-widget: /frames and /nestedframes for iframes, /select-menu and /menu for ' +

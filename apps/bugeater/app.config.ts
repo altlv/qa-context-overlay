@@ -9,7 +9,7 @@ const config: AppConfig = {
     // Unlike eprimer it is NOT stateless — it is a React SPA on Firebase that takes a
     // chosen name, starts a timer and keeps data for three days. That is a real
     // difference and the reason the charter, not the tier, is what bounds this run.
-    test: { baseURL: 'https://bugeater.web.app/game/todo-list' },
+    test: { care: 'shared', baseURL: 'https://bugeater.web.app/game/todo-list' },
   },
   defaultEnvironment: 'test',
   scanScope: 'body',

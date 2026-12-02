@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { browserGuard, mayChangeThePage } from '../../src/qe/browser-guard.js';
-import { policyFor } from '../../src/qe/exploration-policy.js';
+import { policyFor, CARE_LEVELS } from '../../src/qe/exploration-policy.js';
 
 /**
  * The half of the policy the tool allowlist cannot express. `denyLabels`,
@@ -16,12 +16,12 @@ const click = (element: string): [string, Record<string, unknown>] => [
 test.describe('what may be clicked', () => {
   test('should refuse a control that commits to something, on every environment', () => {
     // The policy says these are never clicked anywhere — not "discouraged on prod".
-    for (const environment of ['local', 'test', 'prod'] as const) {
-      const guard = browserGuard(policyFor(environment));
+    for (const care of CARE_LEVELS) {
+      const guard = browserGuard(policyFor(care));
       const verdict = guard.check(...click('Subscribe now button'));
       expect(
         verdict.allowed,
-        `${environment} permitted a click on "Subscribe now" — denyLabels lists it in every preset`,
+        `${care} permitted a click on "Subscribe now" — denyLabels lists it in every preset`,
       ).toBe(false);
       expect(verdict.reason).toContain('subscribe');
     }
@@ -31,7 +31,7 @@ test.describe('what may be clicked', () => {
     // Was asserted against `test` until 2026-09-19, when that tier gained
     // allowDestructive. The rule is unchanged; the tier that carries it moved, so the
     // case moved with it rather than being weakened to keep passing.
-    const verdict = browserGuard(policyFor('prod')).check(...click('Delete account link'));
+    const verdict = browserGuard(policyFor('real-system')).check(...click('Delete account link'));
     expect(verdict.allowed, 'production is where a destructive label must never be pressed').toBe(
       false,
     );
@@ -41,7 +41,7 @@ test.describe('what may be clicked', () => {
     // The other half of that change, pinned so a silent revert is visible. A control
     // named "Reset" is usually the safest thing on a practice app, and refusing it cost
     // a session the ability to return to a known state.
-    const verdict = browserGuard(policyFor('test')).check(...click('Reset the app'));
+    const verdict = browserGuard(policyFor('shared')).check(...click('Reset the app'));
     expect(
       verdict.allowed,
       'test tier permits destructive controls as of 2026-09-19 — if this fails, the preset changed and the reason should be recorded',
@@ -51,12 +51,12 @@ test.describe('what may be clicked', () => {
   test('should allow an ordinary control', () => {
     // A guard that refuses everything is as useless as one that refuses nothing, and
     // it looks safe, which is worse.
-    const verdict = browserGuard(policyFor('local')).check(...click('Add to cart button'));
+    const verdict = browserGuard(policyFor('disposable')).check(...click('Add to cart button'));
     expect(verdict.allowed, `an ordinary click was refused: ${verdict.reason}`).toBe(true);
   });
 
   test('should not count or judge an observation', () => {
-    const guard = browserGuard(policyFor('prod'));
+    const guard = browserGuard(policyFor('real-system'));
     for (let i = 0; i < 200; i += 1) {
       guard.check('mcp__playwright__browser_take_screenshot', {});
     }
@@ -69,7 +69,7 @@ test.describe('what may be clicked', () => {
 
 test.describe('how many times', () => {
   test('should stop at the action ceiling for the environment', () => {
-    const policy = policyFor('prod');
+    const policy = policyFor('real-system');
     const guard = browserGuard(policy);
     for (let i = 0; i < policy.maxActions; i += 1) {
       expect(guard.check(...click('Next page')).allowed, `action ${i + 1} was refused early`).toBe(
@@ -86,15 +86,15 @@ test.describe('how many times', () => {
 
   test('should give production a tighter ceiling than local', () => {
     expect(
-      policyFor('prod').maxActions,
+      policyFor('real-system').maxActions,
       'production must not be explored as hard as a disposable fixture',
-    ).toBeLessThan(policyFor('local').maxActions);
+    ).toBeLessThan(policyFor('disposable').maxActions);
   });
 
   test('should not spend budget on a refused action', () => {
     // Otherwise a run could be talked out of its budget by proposing forbidden
     // clicks, and the refusals would look like progress.
-    const guard = browserGuard(policyFor('local'));
+    const guard = browserGuard(policyFor('disposable'));
     guard.check(...click('Pay now'));
     guard.check(...click('Subscribe'));
     expect(guard.spent(), 'a refusal is not an action').toBe(0);
@@ -105,7 +105,7 @@ test.describe('how many times', () => {
     // first time: local denies only the OUTBOUND labels. Deleting a record on a
     // fixture is the point of having a fixture; sending a real invite from one is
     // still someone else's inbox.
-    const guard = browserGuard(policyFor('local'));
+    const guard = browserGuard(policyFor('disposable'));
     expect(
       guard.check(...click('Delete account')).allowed,
       'local is disposable — refusing to delete there costs coverage for nothing',
@@ -123,7 +123,7 @@ test.describe('what the guard cannot do', () => {
     // model writes. This documents the limit rather than pretending it away: the
     // guard catches the honest case, and the tool allowlist is the layer that does
     // not depend on the model's description at all.
-    const guard = browserGuard(policyFor('prod'));
+    const guard = browserGuard(policyFor('real-system'));
     const honest = guard.check(...click('Delete account'));
     const evasive = guard.check(...click('the third button'));
     expect(honest.allowed, 'the honest description must be refused').toBe(false);
@@ -144,7 +144,7 @@ test.describe('the state ceiling', () => {
     // maxStates was in the policy from the beginning and enforced by nothing, because
     // a per-call guard cannot tell a new page from a return. The state model can, and
     // this is the refusal that makes the bound real.
-    const policy = policyFor('prod');
+    const policy = policyFor('real-system');
     const guard = browserGuard(policy, source(policy.maxStates));
 
     const decision = guard.check('mcp__playwright__browser_click', { element: 'Next page' });
@@ -157,7 +157,7 @@ test.describe('the state ceiling', () => {
   });
 
   test('should let an action through while states remain', () => {
-    const policy = policyFor('local');
+    const policy = policyFor('disposable');
     const guard = browserGuard(policy, source(policy.maxStates - 1));
 
     expect(
@@ -167,7 +167,7 @@ test.describe('the state ceiling', () => {
   });
 
   test('should not count observation against the state ceiling', () => {
-    const policy = policyFor('prod');
+    const policy = policyFor('real-system');
     const guard = browserGuard(policy, source(policy.maxStates));
 
     expect(
@@ -180,11 +180,11 @@ test.describe('the state ceiling', () => {
     // The hole this closes: a guard with no state source silently enforces two of
     // three bounds, and a run summary that did not say so would read as all three.
     expect(
-      browserGuard(policyFor('local')).enforcing().join(' '),
+      browserGuard(policyFor('disposable')).enforcing().join(' '),
       'an unenforced bound must announce itself, not be inferred from its absence',
     ).toContain('NOT enforced');
     expect(
-      browserGuard(policyFor('local'), source(0)).enforcing().join(' '),
+      browserGuard(policyFor('disposable'), source(0)).enforcing().join(' '),
       'and a guard that does enforce it must say the number',
     ).toContain('40 states');
   });

@@ -25,6 +25,7 @@ const config: AppConfig = {
     'AcademyBugs practice storefront — a shop seeded with planted defects, whose sorting, discounting, page-size and login-gated pricing are rules rather than controls. The first subject with a cart, an account and more than one screen.',
   environments: {
     test: {
+      care: 'shared',
       baseURL: 'https://academybugs.com/find-bugs/',
       note: 'practice site, single origin; cart writes are session-scoped and checkout/payment stay behind the policy deny labels',
     },

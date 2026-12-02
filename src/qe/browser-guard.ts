@@ -199,7 +199,7 @@ export function browserGuard(policy: ExplorationPolicy, states?: StateSource): B
           return {
             allowed: false,
             reason:
-              `state ceiling reached (${policy.maxStates} for ${policy.environment}; ` +
+              `state ceiling reached (${policy.maxStates} for ${policy.care}; ` +
               `${visited} visited). Stop and report what you found, including the ` +
               'states you did not reach.',
           };
@@ -209,7 +209,7 @@ export function browserGuard(policy: ExplorationPolicy, states?: StateSource): B
       if (actions >= policy.maxActions) {
         return {
           allowed: false,
-          reason: `action ceiling reached (${policy.maxActions} for ${policy.environment}). Stop and report what you found rather than continuing.`,
+          reason: `action ceiling reached (${policy.maxActions} for ${policy.care}). Stop and report what you found rather than continuing.`,
         };
       }
 

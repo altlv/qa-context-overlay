@@ -28,7 +28,7 @@ const TIERS = { OBSERVE, INTERACT, FILL, AUTHENTICATE, RESET };
 
 test.describe('the policy binds what an agent may do', () => {
   test('should let production be looked at and not touched', () => {
-    const granted = browserToolsFor(policyFor('prod'));
+    const granted = browserToolsFor(policyFor('real-system'));
     expect(granted, 'a session that cannot look at production cannot test it either').toContain(
       qualify('browser_take_screenshot'),
     );
@@ -41,7 +41,7 @@ test.describe('the policy binds what an agent may do', () => {
   });
 
   test('should grant nothing beyond observation when every flag is false', () => {
-    const locked = policyFor('local', {
+    const locked = policyFor('disposable', {
       allowWrites: false,
       allowFormSubmit: false,
       allowDestructive: false,
@@ -54,7 +54,7 @@ test.describe('the policy binds what an agent may do', () => {
   });
 
   test('should add a tier only when the flag that names it is set', () => {
-    const base = policyFor('prod', {
+    const base = policyFor('real-system', {
       allowWrites: false,
       allowFormSubmit: false,
       allowDestructive: false,
@@ -78,7 +78,7 @@ test.describe('the policy binds what an agent may do', () => {
     // The load-bearing test. An allowlist is only a bound if nothing inside it can
     // reach past the tiers — one browser_evaluate does everything browser_fill_form
     // and browser_click are gated for.
-    const everything = policyFor('local', {
+    const everything = policyFor('disposable', {
       allowWrites: true,
       allowFormSubmit: true,
       allowDestructive: true,
@@ -95,7 +95,7 @@ test.describe('the policy binds what an agent may do', () => {
 
   test('should never grant a tool that reads browser auth state', () => {
     // Non-negotiable #6: check a credential exists, never read its value.
-    const everything = policyFor('local', {
+    const everything = policyFor('disposable', {
       allowWrites: true,
       allowFormSubmit: true,
       allowDestructive: true,
@@ -116,7 +116,7 @@ test.describe('the policy binds what an agent may do', () => {
   test('should replay a captured session without granting a way to read one out', () => {
     // The asymmetry is the point: set_storage_state is how an agent reaches a logged-in
     // app without touching a password; storage_state is how it would exfiltrate one.
-    const granted = browserToolsFor(policyFor('local', { allowAuthentication: true }));
+    const granted = browserToolsFor(policyFor('disposable', { allowAuthentication: true }));
     expect(
       granted,
       'without set_storage_state the authenticated half of every app stays dark, since an agent never types a password',
@@ -130,7 +130,7 @@ test.describe('the policy binds what an agent may do', () => {
   test('should qualify every tool for the SDK, never leaving a bare name', () => {
     // A bare "browser_click" in allowedTools matches nothing and silently grants
     // nothing — the failure would look like a model refusing to act.
-    for (const tool of browserToolsFor(policyFor('local'))) {
+    for (const tool of browserToolsFor(policyFor('disposable'))) {
       expect(tool, `${tool} is not namespaced to the MCP server`).toMatch(
         new RegExp(`^mcp__${BROWSER_MCP_SERVER}__browser_`),
       );
@@ -142,7 +142,7 @@ test.describe('the role ceiling binds independently of the environment', () => {
   test('should keep an observe-only role read-only on the most permissive environment', () => {
     // The reason testability-reviewer must not submit a form is its job, not the
     // blast radius. A disposable local fixture is no argument for widening it.
-    const granted = browserToolsFor(policyFor('local'), 'observe');
+    const granted = browserToolsFor(policyFor('disposable'), 'observe');
     expect(
       granted.sort(),
       'local grants every tier, so without a role ceiling an auditor holds browser_fill_form',
@@ -150,8 +150,8 @@ test.describe('the role ceiling binds independently of the environment', () => {
   });
 
   test('should give a full-access role what the environment permits, and no more', () => {
-    const onLocal = browserToolsFor(policyFor('local'), 'full');
-    const onProd = browserToolsFor(policyFor('prod'), 'full');
+    const onLocal = browserToolsFor(policyFor('disposable'), 'full');
+    const onProd = browserToolsFor(policyFor('real-system'), 'full');
     expect(onLocal, 'a full role on a disposable fixture should be able to click').toContain(
       qualify('browser_click'),
     );
@@ -165,9 +165,9 @@ test.describe('the role ceiling binds independently of the environment', () => {
     // Defaulting to 'observe' would be safer per call and worse overall: a role that
     // quietly loses its hands looks like a model refusing to work.
     expect(
-      browserToolsFor(policyFor('local')),
+      browserToolsFor(policyFor('disposable')),
       'the default must match what the explicit full ceiling gives',
-    ).toEqual(browserToolsFor(policyFor('local'), 'full'));
+    ).toEqual(browserToolsFor(policyFor('disposable'), 'full'));
   });
 
   test('should give every browser role a declared ceiling and nobody else one', () => {
@@ -188,7 +188,7 @@ test.describe('the role ceiling binds independently of the environment', () => {
 
 test.describe('the browser config binds where it may go', () => {
   test('should confine the browser to the origin when the policy says to', () => {
-    const { args } = browserMcpConfig(policyFor('prod'), 'https://example.com');
+    const { args } = browserMcpConfig(policyFor('real-system'), 'https://example.com');
     expect(
       args.join(' '),
       'stayOnOrigin had no teeth until this — a permitted browser_navigate can point anywhere',
@@ -196,7 +196,7 @@ test.describe('the browser config binds where it may go', () => {
   });
 
   test('should allow exactly the app’s extra hosts beside its own origin', () => {
-    const { args } = browserMcpConfig(policyFor('prod'), [
+    const { args } = browserMcpConfig(policyFor('real-system'), [
       'https://shop.example',
       'https://auth.example.com',
     ]);
@@ -208,7 +208,7 @@ test.describe('the browser config binds where it may go', () => {
 
   test('should not confine it when the policy allows leaving', () => {
     const { args } = browserMcpConfig(
-      policyFor('local', { stayOnOrigin: false }),
+      policyFor('disposable', { stayOnOrigin: false }),
       'http://127.0.0.1:4173',
     );
     expect(args, 'a policy that permits leaving must not pin the origin').not.toContain(
@@ -218,7 +218,7 @@ test.describe('the browser config binds where it may go', () => {
 
   test('should isolate the profile so one session is not the next one’s starting state', () => {
     expect(
-      browserMcpConfig(policyFor('local'), 'http://127.0.0.1:4173').args,
+      browserMcpConfig(policyFor('disposable'), 'http://127.0.0.1:4173').args,
       'a shared profile makes a run unreproducible',
     ).toContain('--isolated');
   });
@@ -226,11 +226,11 @@ test.describe('the browser config binds where it may go', () => {
   test('should default to attaching a full accessibility tree, and allow turning it off', () => {
     // Playwright MCP's own default, restated explicitly so the flag is visible in the
     // spawn arguments rather than implied by its absence.
-    const on = browserMcpConfig(policyFor('local'), 'http://127.0.0.1:4173');
+    const on = browserMcpConfig(policyFor('disposable'), 'http://127.0.0.1:4173');
     expect(on.args.join(' '), 'the default must be stated, not inherited silently').toContain(
       '--snapshot-mode full',
     );
-    const off = browserMcpConfig(policyFor('local'), 'http://127.0.0.1:4173', 'out', 'none');
+    const off = browserMcpConfig(policyFor('disposable'), 'http://127.0.0.1:4173', 'out', 'none');
     expect(
       off.args.join(' '),
       'a session that only looks should be able to stop paying for a tree it never reads',
@@ -240,7 +240,7 @@ test.describe('the browser config binds where it may go', () => {
   test('should point at a real CLI, resolved from this module rather than the cwd', () => {
     // The same failure as src/env.ts had: a relative path here works only while the
     // command happens to be run from the repo root.
-    const { command, args } = browserMcpConfig(policyFor('local'), 'http://127.0.0.1:4173');
+    const { command, args } = browserMcpConfig(policyFor('disposable'), 'http://127.0.0.1:4173');
     expect(command, 'the server is spawned with node, not a shell').toBe(process.execPath);
     const cli = args[0] ?? '';
     expect(isAbsolute(cli), `${cli} is not absolute`).toBe(true);

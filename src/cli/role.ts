@@ -205,7 +205,11 @@ const resolved = resolveRunTarget(
       const target = targetFor(app, environment);
       return target === undefined
         ? undefined
-        : { baseURL: target.baseURL, extraHosts: target.app.extraHosts ?? [] };
+        : {
+            baseURL: target.baseURL,
+            care: target.policy.care,
+            extraHosts: target.app.extraHosts ?? [],
+          };
     },
   },
 );
@@ -438,7 +442,7 @@ const runRecord = runRecordPath(
     kind: 'run-opened',
     role: roleName,
     app: runTarget?.app ?? null,
-    environment: runTarget?.environment ?? null,
+    care: runTarget?.care ?? null,
     base,
     worktree,
     stamp,
@@ -585,7 +589,7 @@ let browser: {
 
 const access = BROWSER_ACCESS[name];
 if (access !== undefined && runTarget !== null) {
-  const policy = policyFor(runTarget.environment);
+  const policy = policyFor(runTarget.care);
 
   let map = '';
   let actions = '';
@@ -947,7 +951,7 @@ const authorityProblems = authorityFaults(
   declaredAuthority,
   {
     tools: grantedTools,
-    environment: runTarget?.environment ?? null,
+    care: runTarget?.care ?? null,
     subject: runTarget?.app ?? null,
   },
   browser?.tools ?? [],
@@ -991,7 +995,7 @@ try {
               ? {}
               : {
                   actions: browser.guard.spent(),
-                  maxActions: policyFor(runTarget!.environment).maxActions,
+                  maxActions: policyFor(runTarget!.care).maxActions,
                 }),
           };
         }),
@@ -1113,9 +1117,7 @@ try {
                     // The run's own remaining allowance, so a session can wrap up instead of
                     // being cut off mid-thought with its findings unwritten.
                     budgetLeft: budget.remaining(),
-                    atCeiling: browser!.observer.atCeiling(
-                      policyFor(runTarget!.environment).maxStates,
-                    ),
+                    atCeiling: browser!.observer.atCeiling(policyFor(runTarget!.care).maxStates),
                   });
                   // Echoed to the operator as well as returned to the agent. What the harness
                   // puts into a session's context is part of the run and has to be auditable:
@@ -1240,7 +1242,7 @@ if (browser !== null) {
   // spent" reads as the whole of it. One session reported 62 steps of its own where
   // this counter stood at 9, and neither figure was wrong.
   console.error(
-    `  State-changing actions: ${browser.guard.spent()} of ${policyFor(runTarget!.environment).maxActions}` +
+    `  State-changing actions: ${browser.guard.spent()} of ${policyFor(runTarget!.care).maxActions}` +
       ' (clicks, typing, key presses and dialogs — navigation is not counted against the ceiling)',
   );
 }

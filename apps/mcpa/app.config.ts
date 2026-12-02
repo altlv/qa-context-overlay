@@ -17,6 +17,7 @@ const config: AppConfig = {
     'MCPA certification trainer: Express routes, an MCP server, and a BM25 search index over questions and specs. Kept in its own repository, pointed at rather than vendored.',
   environments: {
     local: {
+      care: 'disposable',
       baseURL: 'http://127.0.0.1:3000',
       // No `webServer`: Playwright would run the command from this repository, where
       // `npm start` starts nothing.

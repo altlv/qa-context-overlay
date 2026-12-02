@@ -20,6 +20,7 @@ const config: AppConfig = {
     'RAG over the Angular documentation: an Express API, an OpenAI-backed vector store, a reranker, an injection guard and a rate limiter.',
   environments: {
     local: {
+      care: 'disposable',
       baseURL: 'http://127.0.0.1:3000',
       // No `webServer`, for the reason `mcpa` records: Playwright would run the command
       // from this repository, where it starts nothing. An integration test spawns

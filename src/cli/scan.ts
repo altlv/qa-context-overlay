@@ -2,7 +2,7 @@ import '../env.js';
 import { chromium } from '@playwright/test';
 import { NetworkRecorder } from '../capture/network.js';
 import { formatProbe, probePage, writeProbeArtifacts } from '../tools/probe.js';
-import { isEnvironment, policyFor } from '../qe/exploration-policy.js';
+import { declaredCare, policyFor } from '../qe/exploration-policy.js';
 
 const url = process.argv[2];
 const within = process.env.SCAN_WITHIN;
@@ -20,12 +20,12 @@ if (url === undefined) {
 
 // scan only looks — it never clicks — so unlike a session it can carry a default.
 // The setting that still matters here is whether payload bodies reach the disk.
-const declared = process.env.EXPLORE_ENV;
-if (declared !== undefined && !isEnvironment(declared)) {
-  console.error(`EXPLORE_ENV must be local, test or prod — got "${declared}"`);
+const care = declaredCare(process.env.EXPLORE_CARE);
+if ('error' in care) {
+  console.error(care.error);
   process.exit(2);
 }
-const policy = policyFor(isEnvironment(declared) ? declared : 'local');
+const policy = policyFor(care.care);
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
@@ -43,7 +43,7 @@ try {
   console.log(formatProbe(result));
 
   console.log(
-    `\nEnvironment: ${policy.environment}${
+    `\nEnvironment: ${policy.care}${
       policy.captureBodies
         ? ' — payload bodies ARE recorded'
         : ' — payload bodies withheld from the log'

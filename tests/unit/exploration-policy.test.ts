@@ -4,7 +4,7 @@ import {
   formatChecklist,
   isEnvironment,
   policyFor,
-  ENVIRONMENTS,
+  CARE_LEVELS,
 } from '../../src/qe/exploration-policy.js';
 
 /**
@@ -24,7 +24,7 @@ const control = (
 
 test.describe('environment presets', () => {
   test('should forbid every state-changing action on prod', () => {
-    const policy = policyFor('prod');
+    const policy = policyFor('real-system');
 
     expect(policy.allowWrites, 'a production session must be read-only').toBe(false);
     expect(policy.allowFormSubmit, 'submitting a real form is the highest-risk click').toBe(false);
@@ -37,21 +37,21 @@ test.describe('environment presets', () => {
 
   test('should not write payload bodies to disk on anything but local', () => {
     expect(
-      policyFor('prod').captureBodies,
+      policyFor('real-system').captureBodies,
       'the network log holds real request and response bodies; on prod that is user data written to disk',
     ).toBe(false);
     expect(
-      policyFor('test').captureBodies,
+      policyFor('shared').captureBodies,
       'a shared environment carries other people data too, so bodies stay out of the log',
     ).toBe(false);
     expect(
-      policyFor('local').captureBodies,
+      policyFor('disposable').captureBodies,
       'on a disposable local fixture the bodies are the whole value of the log',
     ).toBe(true);
   });
 
-  test('should give every environment a finite bound so no session can run open-ended', () => {
-    for (const environment of ENVIRONMENTS) {
+  test('should give every care level a finite bound so no session can run open-ended', () => {
+    for (const environment of CARE_LEVELS) {
       const policy = policyFor(environment);
       expect(
         policy.maxActions,
@@ -63,9 +63,9 @@ test.describe('environment presets', () => {
 
   test('should tighten monotonically from local to prod', () => {
     expect(
-      policyFor('prod').maxActions,
+      policyFor('real-system').maxActions,
       'prod must not permit more interaction than a disposable local app',
-    ).toBeLessThan(policyFor('local').maxActions);
+    ).toBeLessThan(policyFor('disposable').maxActions);
   });
 });
 
@@ -73,7 +73,7 @@ test.describe('actionAllowed', () => {
   test('should refuse a control whose label reads destructive, and say why', () => {
     // Moved from `test` to `prod` on 2026-09-19 when the test tier gained
     // allowDestructive. The rule did not change; the tier carrying it did.
-    const verdict = actionAllowed(policyFor('prod'), control({ label: 'Delete account' }));
+    const verdict = actionAllowed(policyFor('real-system'), control({ label: 'Delete account' }));
 
     expect(verdict.allowed, 'a Delete control must not be clicked against real users').toBe(false);
     expect(
@@ -83,7 +83,7 @@ test.describe('actionAllowed', () => {
   });
 
   test('should refuse outbound actions even on local, because the effect leaves the system', () => {
-    const verdict = actionAllowed(policyFor('local'), control({ label: 'Send invite' }));
+    const verdict = actionAllowed(policyFor('disposable'), control({ label: 'Send invite' }));
 
     expect(
       verdict.allowed,
@@ -94,11 +94,12 @@ test.describe('actionAllowed', () => {
   test('should refuse form submission on prod but permit it locally', () => {
     const submit = control({ label: 'Save', tag: 'button', isSubmit: true });
 
-    expect(actionAllowed(policyFor('prod'), submit).allowed, 'prod sessions never submit').toBe(
-      false,
-    );
     expect(
-      actionAllowed(policyFor('local'), submit).allowed,
+      actionAllowed(policyFor('real-system'), submit).allowed,
+      'prod sessions never submit',
+    ).toBe(false);
+    expect(
+      actionAllowed(policyFor('disposable'), submit).allowed,
       'a local session that cannot submit a form cannot explore anything interesting',
     ).toBe(true);
   });
@@ -108,7 +109,7 @@ test.describe('actionAllowed', () => {
     // allowWrites is already false and catches the submit anyway, so the
     // form-submit rule could be deleted and the suite would stay green. A
     // surviving mutation is what exposed that.
-    const policy = policyFor('local', { allowFormSubmit: false });
+    const policy = policyFor('disposable', { allowFormSubmit: false });
     const verdict = actionAllowed(policy, control({ label: 'Save', isSubmit: true }));
 
     expect(
@@ -124,28 +125,28 @@ test.describe('actionAllowed', () => {
   test('should permit authenticating, while still refusing to create an account', () => {
     expect(
       actionAllowed(
-        policyFor('prod'),
+        policyFor('real-system'),
         control({ label: 'Password', tag: 'input', type: 'password' }),
       ).allowed,
       'barring authentication would make production untestable — reaching the app requires it',
     ).toBe(true);
 
     expect(
-      actionAllowed(policyFor('prod'), control({ label: 'Sign up' })).allowed,
+      actionAllowed(policyFor('real-system'), control({ label: 'Sign up' })).allowed,
       'authenticating uses an account we already hold; signing up creates one nobody asked for',
     ).toBe(false);
   });
 
   test('should permit an ordinary navigation control on prod', () => {
     expect(
-      actionAllowed(policyFor('prod'), control({ label: 'View details', tag: 'a' })).allowed,
+      actionAllowed(policyFor('real-system'), control({ label: 'View details', tag: 'a' })).allowed,
       'a read-only session must still be able to look around, or prod exploration is pointless',
     ).toBe(true);
   });
 
   test('should match a denied label case-insensitively and inside a longer label', () => {
     expect(
-      actionAllowed(policyFor('prod'), control({ label: '  Remove This Item  ' })).allowed,
+      actionAllowed(policyFor('real-system'), control({ label: '  Remove This Item  ' })).allowed,
       'label matching must survive casing and padding, or the guard is trivially bypassed',
     ).toBe(false);
   });
@@ -160,11 +161,11 @@ test.describe('isEnvironment', () => {
 });
 
 test.describe('formatChecklist', () => {
-  test('should state the environment, the definite NOs and the honesty clause', () => {
-    const rendered = formatChecklist(policyFor('prod'), 'https://app.example.com');
+  test('should state the care level, the definite NOs and the honesty clause', () => {
+    const rendered = formatChecklist(policyFor('real-system'), 'https://app.example.com');
 
-    expect(rendered, 'the checklist must name the environment it was rendered for').toContain(
-      'PROD',
+    expect(rendered, 'the checklist must name the care level it was rendered for').toContain(
+      'REAL-SYSTEM',
     );
     expect(rendered, 'the checklist must name the target').toContain('https://app.example.com');
     expect(rendered, 'the definite NOs must be listed, not implied').toContain('Definite NOs');
@@ -184,14 +185,14 @@ test.describe('label rules apply to controls that act, not to boxes you type in'
     // candidates planned and this one dropped, because "email address" contains
     // "email" — a rule meant to stop pressing something that mails a real person.
     expect(
-      actionAllowed(policyFor('test'), field('Email Address', 'email')).allowed,
+      actionAllowed(policyFor('shared'), field('Email Address', 'email')).allowed,
       'refusing an email field loses that field on every contact form there is, and blames the policy for it',
     ).toBe(true);
   });
 
   test('should still refuse a control that acts on the same word', () => {
     // The rule must keep doing its job; this is the case it was written for.
-    const verdict = actionAllowed(policyFor('test'), button('Email this to a friend'));
+    const verdict = actionAllowed(policyFor('shared'), button('Email this to a friend'));
 
     expect(verdict.allowed, 'pressing this sends mail to a real person').toBe(false);
     expect(
@@ -205,7 +206,7 @@ test.describe('label rules apply to controls that act, not to boxes you type in'
     // tag 'unknown'. That must keep the full rule: the exemption is for a caller that
     // positively knows it is looking at a text box, never a default.
     expect(
-      actionAllowed(policyFor('prod'), {
+      actionAllowed(policyFor('real-system'), {
         label: 'Delete everything',
         tag: 'unknown',
         type: null,
@@ -217,7 +218,7 @@ test.describe('label rules apply to controls that act, not to boxes you type in'
 
   test('should keep refusing a destructive label on a checkbox, which acts', () => {
     expect(
-      actionAllowed(policyFor('prod'), {
+      actionAllowed(policyFor('real-system'), {
         label: 'Delete my account',
         tag: 'input',
         type: 'checkbox',
@@ -230,7 +231,7 @@ test.describe('label rules apply to controls that act, not to boxes you type in'
   test('should keep refusing a credential field whose label reads destructive', () => {
     // password is left out of the text-entry set on purpose.
     expect(
-      actionAllowed(policyFor('prod'), field('Reset password', 'password')).allowed,
+      actionAllowed(policyFor('real-system'), field('Reset password', 'password')).allowed,
       'a password box is text entry and still not somewhere to relax a label rule',
     ).toBe(false);
   });

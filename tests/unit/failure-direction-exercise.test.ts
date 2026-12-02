@@ -92,7 +92,7 @@ const PROBES: Record<string, () => Observed> = {
     };
     try {
       return refusedOrAllowed(
-        browserGuard(policyFor('prod'), broken).check('browser_click', { element: 'Delete' })
+        browserGuard(policyFor('real-system'), broken).check('browser_click', { element: 'Delete' })
           .allowed,
       );
     } catch {

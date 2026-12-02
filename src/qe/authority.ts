@@ -34,7 +34,7 @@
  * as a refused run rather than as a widened one.
  */
 
-import type { Environment } from './exploration-policy.js';
+import type { Care } from './exploration-policy.js';
 
 /** Which browser tools a role may hold, mirroring `BROWSER_ACCESS` without deriving from it. */
 export type BrowserLevel = 'none' | 'observe' | 'full';
@@ -44,7 +44,15 @@ export interface DeclaredAuthority {
   /** Tools other than the browser's, which arrive from the policy and are covered by `browser`. */
   tools: readonly string[];
   browser: BrowserLevel;
-  environments: readonly Environment[];
+  /**
+   * Which care levels this role may run against — what a mistake may cost where it works.
+   *
+   * Care rather than the deployment slot, corrected 2026-12-02. Declaring slot names said
+   * "may run against whatever `prod` points at", and for `countdown-timer` that was a public
+   * practice site while for a real system it would be users' data. The question a role's
+   * authority turns on is the cost, not the address.
+   */
+  care: readonly Care[];
   /**
    * `any-registered` is an explicit declaration rather than an absent one: the registry is then
    * the gate on what exists at all. A list narrows it further.
@@ -55,8 +63,8 @@ export interface DeclaredAuthority {
 export interface GrantedAuthority {
   /** Exactly what the runner is about to hand the SDK, browser tools included. */
   tools: readonly string[];
-  /** The environment the run is bound to, or null when it has no target. */
-  environment: Environment | null;
+  /** The care level the subject declared for this run's target, or null when it has none. */
+  care: Care | null;
   /** The subject under test, or null when the run has none. */
   subject: string | null;
 }
@@ -75,21 +83,21 @@ export const AUTHORITY: Record<string, DeclaredAuthority> = {
     browser: 'none',
     // Edits code and runs a suite. There is nothing for it to do against production, and a
     // coder that could reach one is a coder that could edit against one.
-    environments: ['local', 'test'],
+    care: ['disposable', 'shared'],
     subjects: 'any-registered',
   },
   'integration-coder': {
     role: 'integration-coder',
     tools: ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Agent'],
     browser: 'none',
-    environments: ['local', 'test'],
+    care: ['disposable', 'shared'],
     subjects: 'any-registered',
   },
   'api-coder': {
     role: 'api-coder',
     tools: ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Agent'],
     browser: 'none',
-    environments: ['local', 'test'],
+    care: ['disposable', 'shared'],
     subjects: 'any-registered',
   },
   'e2e-coder': {
@@ -98,14 +106,14 @@ export const AUTHORITY: Record<string, DeclaredAuthority> = {
     browser: 'full',
     // Writes specs and runs them against a browser. Against production it would be driving a
     // real system while editing the tests that judge it.
-    environments: ['local', 'test'],
+    care: ['disposable', 'shared'],
     subjects: 'any-registered',
   },
   'test-planner': {
     role: 'test-planner',
     tools: ['Read', 'Grep', 'Glob', 'Bash', 'Write'],
     browser: 'none',
-    environments: ['local', 'test'],
+    care: ['disposable', 'shared'],
     subjects: 'any-registered',
   },
   'testability-reviewer': {
@@ -114,16 +122,16 @@ export const AUTHORITY: Record<string, DeclaredAuthority> = {
     browser: 'observe',
     // The one role production is defensible for: it observes and writes findings, and whether a
     // live page is addressable is a question about the live page.
-    environments: ['local', 'test', 'prod'],
+    care: ['disposable', 'shared', 'real-system'],
     subjects: 'any-registered',
   },
   'exploratory-tester': {
     role: 'exploratory-tester',
     tools: ['Read', 'Grep', 'Glob', 'Bash', 'Write'],
     browser: 'full',
-    // `policyFor('prod')` exists precisely so a chartered session can explore a live system with
+    // `policyFor('real-system')` exists precisely so a chartered session can explore a live system with
     // writes, form submission and destructive controls off.
-    environments: ['local', 'test', 'prod'],
+    care: ['disposable', 'shared', 'real-system'],
     subjects: 'any-registered',
   },
   'failure-investigator': {
@@ -132,7 +140,7 @@ export const AUTHORITY: Record<string, DeclaredAuthority> = {
     browser: 'full',
     // Localises a failure the harness already recorded, which is a local artefact. Investigating
     // a production incident is a different task with different authority, not this one widened.
-    environments: ['local', 'test'],
+    care: ['disposable', 'shared'],
     subjects: 'any-registered',
   },
 };
@@ -181,10 +189,10 @@ export function authorityFaults(
     }
   }
 
-  if (granted.environment !== null && !declared.environments.includes(granted.environment)) {
+  if (granted.care !== null && !declared.care.includes(granted.care)) {
     faults.push(
-      `${declared.role} is running against ${granted.environment} and declares only ` +
-        `${declared.environments.join(', ')}`,
+      `${declared.role} is running against a ${granted.care} target and declares only ` +
+        `${declared.care.join(', ')}`,
     );
   }
 

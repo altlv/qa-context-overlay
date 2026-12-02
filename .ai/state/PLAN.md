@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `505b541` — the commit this file was last checked against. A file cannot name
+Head is `f05a72b` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -1598,6 +1598,112 @@ so sixteen green tests ran against code that `tsc` refused — unchecked index a
 `noUncheckedIndexedAccess`, in both the module and its own test file. Recorded because it is the
 same shape as every other entry in the standing hazard below: the instrument that was consulted
 could not give the answer that was wanted from it.
+
+### `Care` split from `Environment`: what a mistake costs is no longer a slot name — 2026-12-02
+
+The user asked how the environment types should be organised, given the same three names were used
+for externally hosted and locally run apps. Reading every subject answered it: **one enum was
+carrying three questions**, and it was already arbitrating badly.
+
+| subject                                                                                            | declared           | what it actually is                                      |
+| -------------------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------- |
+| `countdown-timer`                                                                                  | **prod**           | `external: true`, pointing at `testpages.eviltester.com` |
+| `academybugs`, `demoqa`, `petstore`, `polymer-shop`, `bugeater`, `webtestingcourse`, `fakerestapi` | **test**           | external public practice sites                           |
+| `todo-fixture`, `mcpa`, `coursera-rag`                                                             | local              | ours, we start them                                      |
+| `juice-shop`                                                                                       | **local and prod** | `127.0.0.1:3000` _and_ `demo.owasp-juice.shop`           |
+
+`countdown-timer` and `academybugs` are the same kind of thing — someone else's public practice
+site — and they had **opposite labels, therefore opposite policies**. The user had graded each of
+them deliberately, which an earlier version of this entry got wrong; see the correction below. `juice-shop` is the proof the axes are independent — the same software
+at two addresses, one costing a restart and one shared with strangers.
+
+**The three questions, now separate.** Which address to hit (`Environment`, a deployment slot, kept
+exactly as it was). What a mistake costs (`Care`: `disposable` | `shared` | `live`, declared per
+environment on each subject). Whose system it is (`external`, already a field, and the axis `SEC-2`
+will key off — what may be _sent_ is a different question from what may be _done_).
+
+**The presets were already written in care terms, which is the strongest evidence it was the real
+axis.** Their own comments read "Disposable, resettable, nobody else's data", "Shared, and meant to
+be exercised. Your mess is someone else's blocked afternoon", "Real users, real data, real
+consequences". So no policy was rewritten; `local → disposable`, `test → shared`, `prod → live`
+moved wholesale, and the choice moved out of a slot name into a declared field. `eprimer`'s config
+had already written a paragraph arguing the care question while picking a slot name — "`test`
+rather than `prod`, and the distinction is real rather than flattering… a session that types,
+submits and resets can do nothing worse than change what its own browser holds".
+
+**No subject's bounds changed.** Two were briefly reclassified and both were put back — see the
+correction below. `tests/unit/targets.test.ts` pins every subject's declared care in a
+written-out table so any future change lands in a diff someone reads rather than in a derivation
+nobody does — the bounds on a real system are not something to compute silently.
+
+**Corrected the same day, and the correction matters more than the entry.** The paragraph above
+originally said that `countdown-timer` declaring `prod` while `academybugs` declared `test` was
+decided by nobody and "fell out of a name". **That was wrong.** The user graded each external
+subject deliberately: among the hosted targets, `test` versus `prod` _was_ the care judgement,
+made by a person who had thought about each site. Reading two deliberate decisions as an accident
+is the confident wrong story this file exists to catch, and it was written twice — here and in a
+test comment — before the user said otherwise.
+
+Acting on it did damage, briefly: `countdown-timer/prod` and `juice-shop/prod` were reclassified
+from `live` to `shared`, which **permits writes, form submission, destructive controls and payload
+capture on sites we do not own**. Both are back to `live`. The axis split now changes **no**
+subject's bounds at all — it only moves where the choice is written down.
+
+**What actually conflates is `local`, which the user named.** `test` and `prod` differ on what a
+mistake costs. `local` differs on _how the app is launched and reached_ — the harness starts it,
+which `webServer` already records — so it sits on a different axis from the other two members of
+the same enum. Its care being `disposable` is true of today's fixtures and is not implied by the
+word: a locally started app seeded with real data would be `local` and not disposable. That is the
+coincidence the separate field stops being assumed, and it is the real content of this change.
+
+So the honest summary of the split: the care axis makes explicit a judgement the user was already
+making by hand for hosted subjects, and removes the one place — `local` — where a launch mechanism
+was standing in for a risk level.
+
+**The third level is `real-system`, named for whether an agent will respect it.** Decided with the
+user on 2026-12-02 after `prod` and `live` were both rejected: each describes _what the system is_,
+and a description is a classification an agent re-litigates. `apps/eprimer/app.config.ts` already
+carried a paragraph reasoning its way from `prod` to `test`, and this assistant reclassified two of
+the user's subjects the same day by arguing about whether they were "really" production — wrongly.
+All three names now describe the **subject under test**, which keeps them one axis: throwaway,
+shared, or a real system. `real-users` was considered and rejected for breaking that series and for
+under-covering a pre-launch system with no users but real integrations. The failure direction is
+the safe one: mistaking a practice site for a real system refuses too much, while the reverse
+permits too much. **Unmeasured** — nobody has varied the label against the same role and charter,
+so this is reasoning, not a result, and it is measurable.
+
+**What the typechecker found, which is the point of a type.** Twelve call sites were passing a slot
+name where a cost level was wanted, including `apps/targets.ts` building every target's policy as
+`policyFor(environment)` with the subject's own declaration sitting in scope beside it. `RunTarget`
+and `RegisteredTarget` now carry the declared care so nothing re-derives it.
+
+**A fail-open named rather than quietly fixed.** `npm run scan` and `npm run crawl` are pointed at
+an arbitrary URL, so nothing has declared anything about it, and with nothing set they default to
+the **most permissive** level — body capture on, widest ceilings, for any URL on the internet. They
+now read `EXPLORE_CARE` instead of `EXPLORE_ENV`, and the default is left as `disposable` because
+changing it would silently weaken every scan of a local fixture, where body capture is the setting
+that matters. The honest fix is to require the level explicitly, which changes the command's
+interface and is the user's call.
+
+**`ID-2`'s declarations were corrected with it.** A role declaring `prod` meant "may run against
+whatever that slot points at" — a practice site for one subject and users' data for another. Roles
+now declare care levels, which is the question authority actually turns on.
+
+**Wording that was silently wrong is fixed:** the session briefing said `environment: ${...}` and
+the checklist `Environment  PROD` while both were printing a care level. Four tests asserted on
+`prod`/`PROD` in messages that now correctly say `live`; their intent was always "the message must
+name what refused", so the token moved and the intent stayed.
+
+`npm run check` clean, `npm test` **1485 passed**, 202 mutation anchors all resolving.
+
+**One intermittent failure I could not attribute and am not calling mine.**
+`perception.ui.spec.ts` "should pay for the lifetime when asked, and change its mind" failed once
+in a full run and once in an isolated run that took **36.4s against the usual 7.4s**, with
+`Test timeout of 30000ms exceeded` while waiting to observe a toast vanish unprompted. It passes
+unloaded and passes on `HEAD`. Nothing in this change touches surface lifetimes, and the timeout
+under five-fold contention is the likely cause — I had heavy jobs running in parallel. Recorded
+here rather than filed, because one failure under load is not a measurement: `npm run flake-rate`
+is the instrument, and this test is not yet in any flake record.
 
 ### `ID-2` — a run's authority is declared, and the preflight refuses a mismatch — 2026-12-01
 

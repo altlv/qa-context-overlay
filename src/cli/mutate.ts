@@ -479,7 +479,7 @@ const MUTATIONS: Mutation[] = [
   },
   {
     file: 'apps/targets.ts',
-    find: "if (policy.environment === 'local') return { allowed: true };",
+    find: "if (policy.care === 'disposable') return { allowed: true };",
     replace: 'return { allowed: true };',
     source: 'Claude Opus 5 (predates the provenance rule)',
     breaks: 'An untagged test must be treated as unknown, not harmless, off local',
@@ -1636,11 +1636,10 @@ const MUTATIONS: Mutation[] = [
   },
   {
     file: 'src/qe/authority.ts',
-    find: '  if (granted.environment !== null && !declared.environments.includes(granted.environment)) {',
-    replace:
-      '  if (granted.environment !== null && declared.environments.includes(granted.environment)) {',
+    find: '  if (granted.care !== null && !declared.care.includes(granted.care)) {',
+    replace: '  if (granted.care !== null && declared.care.includes(granted.care)) {',
     source: 'Claude Opus 5 (ID-2, declared authority, 2026-12-01)',
-    breaks: 'A run against an environment the role never declared must be refused',
+    breaks: 'A run against a care level the role never declared must be refused',
   },
   {
     file: 'src/qe/authority.ts',

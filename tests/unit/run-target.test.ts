@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { resolveRunTarget, type TargetLookup } from '../../src/qe/run-target.js';
+import type { Care } from '../../src/qe/exploration-policy.js';
 
 /**
  * A run's target had two sources: free text for the browser and guard, the registry's
@@ -7,11 +8,23 @@ import { resolveRunTarget, type TargetLookup } from '../../src/qe/run-target.js'
  * refuse anything it cannot resolve rather than guess.
  */
 
-const registry: Record<string, Record<string, { baseURL: string; extraHosts: string[] }>> = {
-  'todo-fixture': { local: { baseURL: 'http://127.0.0.1:4173', extraHosts: [] } },
+// `care` is what a mistake costs and `local`/`test`/`prod` are slot names: the fixture keeps
+// them deliberately crosswise, since a run target must carry the declared care rather than
+// re-derive it from the slot it was looked up under.
+const registry: Record<
+  string,
+  Record<string, { baseURL: string; care: Care; extraHosts: string[] }>
+> = {
+  'todo-fixture': {
+    local: { baseURL: 'http://127.0.0.1:4173', care: 'disposable', extraHosts: [] },
+  },
   shop: {
-    test: { baseURL: 'https://test.shop.example', extraHosts: ['Auth.Example.com'] },
-    prod: { baseURL: 'https://shop.example', extraHosts: [] },
+    test: {
+      baseURL: 'https://test.shop.example',
+      care: 'shared',
+      extraHosts: ['Auth.Example.com'],
+    },
+    prod: { baseURL: 'https://shop.example', care: 'real-system', extraHosts: [] },
   },
 };
 

@@ -17,6 +17,7 @@ const config: AppConfig = {
     'Swagger Petstore, the canonical OpenAPI example. The one API subject with a declared contract, so the inferred data dictionary can be checked rather than trusted.',
   environments: {
     test: {
+      care: 'shared',
       baseURL: 'https://petstore.swagger.io',
       note: 'spec at /v2/swagger.json — read-only use; the service accepts writes but we do not need them',
     },

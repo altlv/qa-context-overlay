@@ -19,6 +19,7 @@ import type { AppConfig } from '../app-config.js';
 const config: AppConfig = {
   environments: {
     local: {
+      care: 'disposable',
       baseURL: 'http://127.0.0.1:3000',
       note: 'clone at C:/Users/User/owasp-juice-shop — npm install && npm start (first build is slow)',
     },
@@ -26,6 +27,7 @@ const config: AppConfig = {
     // is not ours, and belonging to someone else: prod in every sense that
     // matters, so read-only.
     prod: {
+      care: 'real-system',
       baseURL: 'https://demo.owasp-juice.shop',
       note: 'public shared demo — read-only, never a place to leave test data. Returned "Application Error" when probed 2026-09-10, so treat availability as unreliable; this is why external apps stay out of CI.',
     },

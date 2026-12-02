@@ -1,4 +1,4 @@
-import type { Environment } from '../src/qe/exploration-policy.js';
+import type { Care, Environment } from '../src/qe/exploration-policy.js';
 import type { TestStack } from '../src/qe/test-stack.js';
 
 export type { Environment, TestStack };
@@ -9,6 +9,16 @@ export type { Environment, TestStack };
  */
 export interface AppEnvironment {
   baseURL: string;
+  /**
+   * What a mistake costs here, declared rather than inferred from the slot name.
+   *
+   * `Environment` names which address to hit; it never said anything about blast radius, and
+   * using it for both produced two identical external practice sites with opposite policies on
+   * 2026-12-01 — `countdown-timer` as `prod` and `academybugs` as `test`. `Care` is the axis the
+   * presets in `src/qe/exploration-policy.ts` were already written against. Required, because a
+   * subject that does not say is a subject whose bounds nobody chose.
+   */
+  care: Care;
   /**
    * Set when the harness starts this deployment itself. Only ever `local`.
    *

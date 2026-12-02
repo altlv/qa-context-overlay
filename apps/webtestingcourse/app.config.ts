@@ -29,6 +29,7 @@ const config: AppConfig = {
     'Deque\'s web testing course site — a practice storefront for the fictional "CompuTech", published to teach accessibility testing. Server-rendered, no test ids, and seeded with defects in the accessibility tree rather than in its business rules: unnamed controls, five links sharing one name, and an anchor covered by another element.',
   environments: {
     test: {
+      care: 'shared',
       baseURL: 'https://webtestingcourse.dequecloud.com/',
       note: 'public teaching site, single origin, no sign-in required for the catalogue; order placement stays behind the policy deny labels',
     },

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { formatActionPlan, planActions } from '../../src/qe/driver.js';
-import { policyFor } from '../../src/qe/exploration-policy.js';
+import { policyFor, type Care } from '../../src/qe/exploration-policy.js';
 import { ideasFor } from '../../src/qe/test-ideas.js';
 import type { PageScan, ScannedElement } from '../../src/tools/page-scanner.js';
 import type { EndpointShape, FieldShape } from '../../src/tools/schema.js';
@@ -85,13 +85,13 @@ function writingScan(submitName = 'Save'): PageScan {
   ]);
 }
 
-function planFor(scan: PageScan, environment: 'local' | 'test' | 'prod') {
+function planFor(scan: PageScan, care: Care) {
   const ideas = ideasFor({ scan, dictionary: [] });
-  return { ideas, plan: planActions({ ideas, scan, policy: policyFor(environment) }) };
+  return { ideas, plan: planActions({ ideas, scan, policy: policyFor(care) }) };
 }
 
 test('on local, a writing form is offered in full — the control group', () => {
-  const { ideas, plan } = planFor(writingScan(), 'local');
+  const { ideas, plan } = planFor(writingScan(), 'disposable');
 
   expect(
     ideas.ideas.length,
@@ -104,8 +104,8 @@ test('on local, a writing form is offered in full — the control group', () => 
   expect(plan.skipped, 'nothing on local should be refused by this policy').toHaveLength(0);
 });
 
-test('on prod, every writing idea is refused, and the reason names the environment', () => {
-  const { ideas, plan } = planFor(writingScan(), 'prod');
+test('at the live care level, every writing idea is refused and the reason names it', () => {
+  const { ideas, plan } = planFor(writingScan(), 'real-system');
 
   const writes = ideas.ideas.filter((idea) => idea.tag === '@writes');
   expect(
@@ -117,11 +117,11 @@ test('on prod, every writing idea is refused, and the reason names the environme
   for (const idea of writes) {
     expect(
       refusedTargets,
-      `a case that changes server state reached a production plan: ${idea.target}`,
+      `a case that changes server state reached a plan for a live system: ${idea.target}`,
     ).toContain(idea.target);
   }
   expect(
-    plan.skipped.every((entry) => entry.reason.includes('prod')),
+    plan.skipped.every((entry) => entry.reason.includes('real-system')),
     'a refusal that does not name where it applies cannot be reported or argued with',
   ).toBe(true);
   expect(
@@ -137,7 +137,7 @@ test('an idea whose effect was never established is not treated as a read', () =
     element({ type: 'password', accessibleName: 'Password', suggested: "getByLabel('Password')" }),
     element({ constraints: { ...element({}).constraints!, required: true } }),
   ]);
-  const { ideas, plan } = planFor(scan, 'prod');
+  const { ideas, plan } = planFor(scan, 'real-system');
 
   expect(
     ideas.ideas.some((idea) => idea.tag === null),
@@ -154,7 +154,7 @@ test('an idea whose effect was never established is not treated as a read', () =
 });
 
 test('a committing label is refused even on local, where writes are permitted', () => {
-  const { plan } = planFor(writingScan('Subscribe'), 'local');
+  const { plan } = planFor(writingScan('Subscribe'), 'disposable');
 
   const refused = plan.skipped.filter((entry) => entry.idea.target.includes('Subscribe'));
   expect(
@@ -187,7 +187,7 @@ test('a candidate carries the control label, and a group idea admits it has none
       stateAttributes: { checked: 'false' },
     }),
   ]);
-  const { plan } = planFor(scan, 'local');
+  const { plan } = planFor(scan, 'disposable');
   const all = [...plan.candidates, ...plan.skipped];
 
   expect(
@@ -230,7 +230,7 @@ test('an API idea is carried through as api, with no control and no label', () =
     endpoint('GET', [], [field('id')]),
   ];
   const ideas = ideasFor({ scan, dictionary });
-  const plan = planActions({ ideas, scan, policy: policyFor('local') });
+  const plan = planActions({ ideas, scan, policy: policyFor('disposable') });
   const all = [...plan.candidates, ...plan.skipped];
 
   const api = all.filter((entry) => entry.via === 'api');
@@ -253,8 +253,8 @@ test('an API idea is carried through as api, with no control and no label', () =
 });
 
 test('the rendered plan prints its refusals and admits its blind spot', () => {
-  const { plan } = planFor(writingScan('Subscribe'), 'local');
-  const text = formatActionPlan(plan, 'local');
+  const { plan } = planFor(writingScan('Subscribe'), 'disposable');
+  const text = formatActionPlan(plan, 'disposable');
 
   expect(text, 'the candidate section is the point of the artefact').toContain('Candidate actions');
   expect(
@@ -269,10 +269,10 @@ test('the rendered plan prints its refusals and admits its blind spot', () => {
 });
 
 test('a plan with nothing refused prints no refusal section', () => {
-  const { plan } = planFor(writingScan(), 'local');
+  const { plan } = planFor(writingScan(), 'disposable');
 
   expect(
-    formatActionPlan(plan, 'local'),
+    formatActionPlan(plan, 'disposable'),
     'an empty refusal section would teach a reader to skip the one that matters',
   ).not.toContain('report these as unexplored');
 });

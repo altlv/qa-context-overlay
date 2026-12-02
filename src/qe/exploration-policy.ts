@@ -19,8 +19,64 @@ export type Environment = 'local' | 'test' | 'prod';
 
 export const ENVIRONMENTS: Environment[] = ['local', 'test', 'prod'];
 
+/**
+ * What a mistake costs here — the axis `Environment` was carrying by accident.
+ *
+ * **Why these are separate.** `Environment` names a *deployment slot*: which URL to hit, and
+ * which of a subject's addresses a run is bound to. It says nothing about blast radius, and this
+ * repository proved it by using one name for both. On 2026-12-01 `countdown-timer` declared
+ * `prod` and pointed at `testpages.eviltester.com`, a public practice site, while `academybugs`
+ * — the same kind of thing — declared `test`. Two identical cases, opposite labels, therefore
+ * opposite policies, and nobody decided it: it fell out of a name. `juice-shop` is the proof that
+ * the axes are independent, declaring both `local` (127.0.0.1) and `prod` (a public demo) for the
+ * same software.
+ *
+ * The presets below were already written in care terms — "Disposable, resettable, nobody else's
+ * data", "Shared, and meant to be exercised", "Real users, real data, real consequences" — so
+ * this renames nothing about the policy. It moves the choice out of a slot name and into a field
+ * each subject declares.
+ *
+ * Provenance is a third question and is already modelled separately, as `external` on the app
+ * config: whose system it is decides what may be *sent* about it, which is `SEC-2`, not what may
+ * be *done* to it.
+ */
+/**
+ * **Why these three words, and why not `prod` or `live`.** Chosen with the user on 2026-12-02 for
+ * whether an agent will respect them, which is the only thing the name does — the bounds
+ * themselves are enforced as tools a session does not hold, and the label matters at the margin
+ * where no guard can decide: the briefing, and the judgement calls.
+ *
+ * `prod` and `live` describe *what the system is*, and a description is a classification an agent
+ * will re-litigate. That is not hypothetical: `apps/eprimer/app.config.ts` carries a paragraph
+ * reasoning its way from `prod` to `test`, and on 2026-12-02 this repository's own assistant
+ * reclassified two of the user's subjects by arguing about whether they were "really" production —
+ * and was wrong. `prod` is the worse of the two, since an agent can note that nothing is deployed
+ * and feel correct.
+ *
+ * All three names here describe what the **subject under test** is, which keeps them one axis:
+ * throwaway, shared with others, or a real system. `real-users` was considered and rejected — it
+ * describes who is affected rather than what the thing is, breaking the series, and it
+ * under-covers a pre-launch system with no users but real integrations that send mail or charge
+ * cards.
+ *
+ * Its failure direction is also the safe one. Mistaking a practice site for a real system refuses
+ * too much and costs a blocked session; mistaking a real system for a practice site permits too
+ * much, which is the direction that does damage.
+ *
+ * **Unmeasured.** Nobody has run the same role and charter against the same target with the label
+ * varied, so this is reasoning rather than a result — rule 1b, and two single runs would not
+ * settle it either. It is measurable, and this harness is the thing that could measure it.
+ */
+export type Care = 'disposable' | 'shared' | 'real-system';
+
+export const CARE_LEVELS: Care[] = ['disposable', 'shared', 'real-system'];
+
+export function isCare(value: string | undefined): value is Care {
+  return value !== undefined && (CARE_LEVELS as string[]).includes(value);
+}
+
 export interface ExplorationPolicy {
-  environment: Environment;
+  care: Care;
 
   /** May interact in ways that change server state at all. */
   allowWrites: boolean;
@@ -127,9 +183,9 @@ const OUTBOUND_LABELS = [
   'transfer',
 ];
 
-const PRESETS: Record<Environment, Omit<ExplorationPolicy, 'environment'>> = {
+const PRESETS: Record<Care, Omit<ExplorationPolicy, 'care'>> = {
   /** Disposable, resettable, nobody else's data. Explore properly. */
-  local: {
+  disposable: {
     allowWrites: true,
     allowFormSubmit: true,
     allowDestructive: true,
@@ -172,7 +228,7 @@ const PRESETS: Record<Environment, Omit<ExplorationPolicy, 'environment'>> = {
    * per-app override — `policyFor` already accepts `Partial<ExplorationPolicy>` — so
    * one subject can differ without moving the tier for everyone.
    */
-  test: {
+  shared: {
     allowWrites: true,
     allowFormSubmit: true,
     allowDestructive: true,
@@ -198,7 +254,7 @@ const PRESETS: Record<Environment, Omit<ExplorationPolicy, 'environment'>> = {
    * the application, by form or by token, and checking that it still works is
    * worth doing here.
    */
-  prod: {
+  'real-system': {
     allowWrites: false,
     allowFormSubmit: false,
     allowDestructive: false,
@@ -215,10 +271,10 @@ const PRESETS: Record<Environment, Omit<ExplorationPolicy, 'environment'>> = {
 };
 
 export function policyFor(
-  environment: Environment,
+  care: Care,
   overrides: Partial<ExplorationPolicy> = {},
 ): ExplorationPolicy {
-  return { environment, ...PRESETS[environment], ...overrides };
+  return { care, ...PRESETS[care], ...overrides };
 }
 
 export function isEnvironment(value: string | undefined): value is Environment {
@@ -288,14 +344,14 @@ export function actionAllowed(
   }
 
   if (control.isSubmit && !policy.allowFormSubmit) {
-    return { allowed: false, reason: `form submission not permitted on ${policy.environment}` };
+    return { allowed: false, reason: `form submission not permitted on ${policy.care}` };
   }
 
   const isPassword = control.type === 'password';
   if (isPassword && !policy.allowAuthentication) {
     return {
       allowed: false,
-      reason: `credential entry not permitted on ${policy.environment}`,
+      reason: `credential entry not permitted on ${policy.care}`,
     };
   }
 
@@ -304,7 +360,7 @@ export function actionAllowed(
   // text entry as a write blocked authentication on production — which made the
   // read-only rule forbid the one act that reaching the application requires.
   if (!policy.allowWrites && control.isSubmit) {
-    return { allowed: false, reason: `read-only session on ${policy.environment}` };
+    return { allowed: false, reason: `read-only session on ${policy.care}` };
   }
 
   return { allowed: true };
@@ -323,7 +379,7 @@ export function formatChecklist(policy: ExplorationPolicy, target: string): stri
     '=== Exploratory session — rules of engagement ===',
     '',
     `  Target        ${target}`,
-    `  Environment   ${policy.environment.toUpperCase()}`,
+    `  Care          ${policy.care.toUpperCase()}`,
     '',
     '  Permitted',
     '    YES  navigate — follow links, move between views',
@@ -343,4 +399,28 @@ export function formatChecklist(policy: ExplorationPolicy, target: string): stri
     '  Every control skipped under these rules is reported as unexplored.',
     '  A clean session under a narrow policy is not evidence of a clean system.',
   ].join('\n');
+}
+
+/**
+ * The care level a standalone tool should use, read from `EXPLORE_CARE`.
+ *
+ * `npm run scan` and `npm run crawl` are pointed at an arbitrary URL, so no subject has declared
+ * anything about it. They previously read `EXPLORE_ENV` — a *slot* name — and derived a policy
+ * from it, which is the conflation this axis exists to end.
+ *
+ * **A fail-open named rather than changed.** With nothing set, both default to the most permissive
+ * level: a tool aimed at any URL on the internet captures payload bodies to disk and explores with
+ * the widest ceilings. The strict default would be `live`. It is left as `disposable` here because
+ * changing it would silently weaken every scan of a local fixture — body capture is the setting
+ * that matters for a scan — and the honest fix is to require the level explicitly, which changes
+ * the command's interface and is the user's call. Declared in `PLAN.md` rather than quietly fixed.
+ */
+export function declaredCare(raw: string | undefined): { care: Care } | { error: string } {
+  if (raw === undefined || raw.trim() === '') return { care: 'disposable' };
+  if (isCare(raw)) return { care: raw };
+  return {
+    error:
+      `EXPLORE_CARE must be ${CARE_LEVELS.join(', ')} — got ${JSON.stringify(raw)}. ` +
+      `It says what a mistake costs where you are pointing, not which deployment slot it is.`,
+  };
 }

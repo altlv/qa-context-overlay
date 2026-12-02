@@ -1,4 +1,4 @@
-import { ENVIRONMENTS, isEnvironment, type Environment } from './exploration-policy.js';
+import { ENVIRONMENTS, isEnvironment, type Care, type Environment } from './exploration-policy.js';
 
 /**
  * Where a run points, resolved once from `--app` and `--env` through the registry.
@@ -15,6 +15,8 @@ import { ENVIRONMENTS, isEnvironment, type Environment } from './exploration-pol
 
 export interface RegisteredTarget {
   baseURL: string;
+  /** What a mistake costs here, as the subject declared it — never inferred from `environment`. */
+  care: Care;
   /** Hosts the app's own config allows beyond its base URL — an auth provider, an API. */
   extraHosts: readonly string[];
 }
@@ -23,7 +25,15 @@ export type TargetLookup = (app: string, environment: Environment) => Registered
 
 export interface RunTarget {
   app: string;
+  /** Which deployment slot: which address this run is bound to. */
   environment: Environment;
+  /**
+   * What a mistake costs, from the subject's own declaration.
+   *
+   * Separate from `environment` because the slot name never implied it: on 2026-12-01 two
+   * identical external practice sites declared `prod` and `test` and got opposite policies.
+   */
+  care: Care;
   baseURL: string;
   /** For the browser's `--allowed-origins`. Extra hosts are assumed to be https. */
   origins: string[];
@@ -84,6 +94,7 @@ export function resolveRunTarget(
     target: {
       app: request.app,
       environment: request.env,
+      care: registered.care,
       baseURL: registered.baseURL,
       origins: [new URL(registered.baseURL).origin, ...extra.map((host) => `https://${host}`)],
       hosts: [...new Set([baseHost, ...extra])],
