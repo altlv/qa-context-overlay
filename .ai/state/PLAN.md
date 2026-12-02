@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `f05a72b` — the commit this file was last checked against. A file cannot name
+Head is `e5eedcf` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -1598,6 +1598,57 @@ so sixteen green tests ran against code that `tsc` refused — unchecked index a
 `noUncheckedIndexedAccess`, in both the module and its own test file. Recorded because it is the
 same shape as every other entry in the standing hazard below: the instrument that was consulted
 could not give the answer that was wanted from it.
+
+### `SEC-2` — the remote boundary, built before the thing it bounds — 2026-12-02
+
+Step 0's last scripted requirement, and the rules needed no discussion: the harness owner declared
+all of them on 2026-11-29 and they are implemented as declared rather than as inferred. What may
+reach a remote endpoint is decided **per subject, not globally**; each subject declares whether its
+own source is public; **a subject that has declared nothing is refused**, so adding an app cannot
+widen the boundary by silence. Harness text may always be sent. Captured network bodies, scan
+output and session evidence may **never** be. `.env` and its variants are readable by **no seam at
+all**, local or remote — a local model is still a process reading a person's secrets.
+
+**Why now is the cheap moment.** No local-model seam exists; `LOC-1`–`LOC-6` is step 6, and
+`MODEL_IDS` holds three Anthropic tiers and nothing else. The register says of `SEC-3` that a
+requirement written before the capability is the only time it is cheap, and the same holds here:
+when a model list arrives in which one name runs on this machine and the next runs in someone's
+cloud — `deepseek-v4.1-flash:cloud` beside `qwen3-coder:30b`, differing by a suffix — the refusal
+is already standing.
+
+**It is wired, not merely built.** `runAgent` in `src/agents/client.ts` classifies the chosen model
+and **throws before the first request** if nothing has classified it. That is the one place every
+agent passes through, since non-negotiable 2 already forbids calling `query()` directly. It matters
+because `resolveModel` deliberately lets an unrecognised `HARNESS_MODEL` through **with a warning**
+so a new tier can be tried — and a warning is not a boundary. This is the second requirement in two
+days whose mechanism would otherwise have sat uncalled, which is worth noticing as a pattern rather
+than as two incidents.
+
+**A fault in my own work, caught by reading rather than by a test.** The first version of
+`ENDPOINTS` listed `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5` — ids typed from the
+assistant's own session prompt instead of read from `MODEL_IDS`, which actually holds
+`claude-haiku-4-5-20251001`, `claude-sonnet-5` and `claude-opus-5`. Every model the harness really
+calls would have been **unclassified while the list looked complete**, so the new guard would have
+refused every run. A test now holds the two lists together, and it is not a tautology: they are
+independently maintained, and the disagreement is the thing worth detecting.
+
+Five mutations, each applied and **confirmed caught**. 207 anchors all resolve. `npm test`
+**1504 passed**.
+
+**What is deliberately absent: no subject has been given a source class.** That is a judgement per
+subject and it is the owner's — guessing whether a repository "looks open" is how a boundary gets
+widened by an assistant feeling confident, and this session has already done that once today with
+the care levels. Until each is declared, every subject's source is refused for a remote endpoint,
+which is the behaviour the requirement asks for by default.
+
+It bites for exactly three subjects, because the rest have no source here to send: `todo-fixture`
+(in this repo), `mcpa` and `coursera-rag` (other checkouts on the machine). For a hosted practice
+site the harness holds no source at all.
+
+**Still not covered by `SEC-2`, and these are separate requirements rather than gaps in it:** the
+payload classes are declared and refused, but nothing yet _labels_ an actual artefact as it enters
+a prompt — that is `SEC-1`'s redaction and `INJ-1`'s untrusted marking, neither of which exists.
+So the boundary can answer "may this class be sent", and nothing yet asks it on a real payload.
 
 ### `Care` split from `Environment`: what a mistake costs is no longer a slot name — 2026-12-02
 

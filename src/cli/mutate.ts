@@ -1655,6 +1655,41 @@ const MUTATIONS: Mutation[] = [
     source: 'Claude Opus 5 (ID-2, declared authority, 2026-12-01)',
     breaks: 'A role with no declared authority must be named, not overlooked',
   },
+  {
+    file: 'src/qe/remote-boundary.ts',
+    find: "  if (input.payload === 'env') {",
+    replace: '  if (false) {',
+    source: 'Claude Opus 5 (SEC-2, the remote boundary, 2026-12-02)',
+    breaks: 'A person .env file must be readable by no seam at all, local or remote',
+  },
+  {
+    file: 'src/qe/remote-boundary.ts',
+    find: "  if (input.endpoint === 'local') return { allowed: true };",
+    replace: "  if (input.endpoint === 'remote') return { allowed: true };",
+    source: 'Claude Opus 5 (SEC-2, the remote boundary, 2026-12-02)',
+    breaks: 'The boundary must bound the remote endpoint, not wave it through',
+  },
+  {
+    file: 'src/qe/remote-boundary.ts',
+    find: '  if (NEVER_REMOTE.includes(input.payload)) {',
+    replace: '  if (false) {',
+    source: 'Claude Opus 5 (SEC-2, the remote boundary, 2026-12-02)',
+    breaks: 'Captured bodies, scan output and session evidence must never reach a remote endpoint',
+  },
+  {
+    file: 'src/qe/remote-boundary.ts',
+    find: '  if (input.subjectSource === undefined) {',
+    replace: '  if (false) {',
+    source: 'Claude Opus 5 (SEC-2, the remote boundary, 2026-12-02)',
+    breaks: 'A subject that declared nothing must be refused, not treated as public',
+  },
+  {
+    file: 'src/qe/remote-boundary.ts',
+    find: '  const found = declared.find((entry) => entry.model === model);',
+    replace: '  const found = declared[0];',
+    source: 'Claude Opus 5 (SEC-2, the remote boundary, 2026-12-02)',
+    breaks: 'An endpoint nobody classified must be refused, not read as the first one declared',
+  },
 ];
 
 /**

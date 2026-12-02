@@ -2,6 +2,7 @@ import { query } from '@anthropic-ai/claude-agent-sdk';
 import type { Options } from '@anthropic-ai/claude-agent-sdk';
 import { Budget, billableTokens } from './budget.js';
 import { resolveModel } from './models.js';
+import { ENDPOINTS, classifyEndpoint } from '../qe/remote-boundary.js';
 
 export interface AgentRunResult {
   /** Final assistant text. Empty when the run was cut short before answering. */
@@ -105,11 +106,30 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
   let text = '';
   let stoppedBy: string | null = null;
 
+  /**
+   * `SEC-2` — an endpoint nobody classified is refused before the first request.
+   *
+   * This is the one place every agent passes through, which is why the check is here rather than
+   * beside each caller: non-negotiable 2 already forbids calling `query()` directly, so a model
+   * cannot reach the SDK without coming past this line. `resolveModel` deliberately lets an
+   * unrecognised `HARNESS_MODEL` through with a warning so a new tier can be tried, and a warning
+   * is not a boundary: `deepseek-v4.1-flash:cloud` and `qwen3-coder:30b` differ by a suffix, and
+   * one of them leaves the machine.
+   */
+  const chosenModel = options.model ?? model();
+  const endpoint = classifyEndpoint(chosenModel, ENDPOINTS);
+  if ('error' in endpoint) {
+    throw new Error(
+      `Refusing to run: ${endpoint.error} Until it is classified, nothing can say whether this ` +
+        `run's inputs would leave the machine.`,
+    );
+  }
+
   try {
     const response = query({
       prompt: options.prompt,
       options: {
-        model: options.model ?? model(),
+        model: chosenModel,
         systemPrompt: options.systemPrompt,
         maxTurns: budget.limits.maxTurns,
         allowedTools: options.allowedTools,
