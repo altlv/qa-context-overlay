@@ -262,11 +262,18 @@ npm run precommit         # housekeeping before handing over a commit
   weeks untouched, with no November activity at all. At a mean of 13.5s a mutation, four fifths of
   a sweep was re-proving that frozen tooling is still covered. The default re-runs a rule whose
   covering **test** changed as well as one whose source changed, which is the case it used to miss.
+- **`npm run mutate -- --since [ref]` is the pre-push scope; `--anchors` checks the set in a
+  second.** The default scope asks git what is dirty, and after a commit nothing is — so before a
+  push the mutation check was vacuous exactly when it mattered, and the covering set got counted by
+  hand in a scratch script three times in one week. With no ref, `--since` means the upstream
+  branch: "what am I about to push". `--anchors` runs nothing and answers whether every mutation
+  still points at exactly one place — **210 checked in 1.0s**, against a stale anchor otherwise
+  surfacing partway into a 35-minute sweep that rewrites source in place.
 - **A full sweep (`--all`) is 35-45 minutes and is not a pre-push step.** Measured 2026-11-30:
   191 mutations at a mean of 13.5s each plus a 65s baseline, with one rule costing 77s because
   only the browser-backed project can kill it. Four attempts to narrow it all landed within 5% of
   each other, so the cost is reaching the failing test, not startup. Before a push run
-  `npm test` and `npm run mutate`; sweep the whole set periodically, or divide it with
+  `npm test` and `npm run mutate -- --since`; sweep the whole set periodically, or divide it with
   `--shard k/n` across worktrees.
 - **The map decides that scope, and it under-reported for weeks.** Every import pattern in
   `repomap.ts` bounded its clause with `[^;\n]*?`, which cannot cross a newline, so a named import

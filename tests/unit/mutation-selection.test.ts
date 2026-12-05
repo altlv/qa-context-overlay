@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { parseShard, mutationsToRun, sweepScope } from '../../src/quality/mutation-selection.js';
+import {
+  anchorFaults,
+  mutationsToRun,
+  parseShard,
+  parseSince,
+  sweepScope,
+} from '../../src/quality/mutation-selection.js';
 
 /**
  * Which mutations a run should attempt, and how a sweep splits across processes.
@@ -142,5 +148,100 @@ test.describe('how much of the set a run attempts by default', () => {
       'error' in scope,
       'guessing which the caller meant is how a run reports a score for a scope nobody chose',
     ).toBe(true);
+  });
+});
+
+test.describe('scoping a sweep to a commit range', () => {
+  /**
+   * **Item 129, and the reason it kept recurring.** `CLAUDE.md` says to run `npm test` and
+   * `npm run mutate` before a push. The first was always green; the second was **vacuous**, because
+   * the default scope reads the *working tree* — which is clean the moment you commit. The scope
+   * that matters before a push is what the unpushed commits changed, and the tool could not say
+   * it. On 2026-12-01 that meant the mutation half of the pre-push rule did not run at all, and I
+   * counted the covering set by hand in a scratch script afterwards. It has cost something three
+   * times since.
+   *
+   * `--since` with no ref means the upstream branch, because "what am I about to push" is the
+   * question being asked nine times out of ten.
+   */
+  test('should be absent when nothing asks for a range', () => {
+    expect(parseSince([])).toEqual({ absent: true });
+  });
+
+  test('should take an explicit ref', () => {
+    expect(parseSince(['--since', 'origin/main'])).toEqual({ ref: 'origin/main' });
+  });
+
+  test('should default to the upstream when no ref follows', () => {
+    expect(
+      parseSince(['--since']),
+      'before a push the range is almost always "what the upstream does not have", so typing it should be optional',
+    ).toEqual({ ref: 'upstream' });
+  });
+
+  test('should not swallow the next flag as a ref', () => {
+    expect(
+      parseSince(['--since', '--shard', '1/4']),
+      'reading `--shard` as a commit-ish would make git refuse with a confusing message, or worse resolve something unintended',
+    ).toEqual({ ref: 'upstream' });
+  });
+
+  test('should refuse a range and a full sweep together rather than picking one', () => {
+    const scope = parseSince(['--all', '--since', 'origin/main']);
+    expect(
+      'error' in scope,
+      'guessing which the caller meant is how a run reports a score for a scope nobody chose — the same reasoning as --all with --changed',
+    ).toBe(true);
+  });
+});
+
+test.describe('whether every mutation still points somewhere', () => {
+  /**
+   * **Why this is a function rather than a line in the sweep.** The anchor check lives inside
+   * `mutate` *after* a 65-second baseline, so a stale anchor is found partway into a run that
+   * rewrites source files in place — which on a tree with uncommitted work is the hazard that
+   * already bit once. Renaming a field broke an anchor twice this week, and both times it was a
+   * hand-written script that caught it rather than the tool.
+   */
+  const read = (contents: Record<string, string>) => (file: string) => contents[file] ?? null;
+
+  test('should name an anchor that matches nothing', () => {
+    const faults = anchorFaults(
+      [{ file: 'a.ts', find: 'gone', breaks: 'a rule' }],
+      read({ 'a.ts': 'something else' }),
+    );
+    expect(
+      faults.join(' '),
+      'a mutation whose anchor matches nothing is a rule silently unchecked, and the score still reports a full denominator',
+    ).toContain('a rule');
+  });
+
+  test('should name an anchor that matches more than once', () => {
+    const faults = anchorFaults(
+      [{ file: 'a.ts', find: 'twice', breaks: 'an ambiguous rule' }],
+      read({ 'a.ts': 'twice and twice' }),
+    );
+    expect(
+      faults.join(' '),
+      'String.replace takes the first match, so the mutation applies somewhere — just not necessarily where the rule lives',
+    ).toContain('an ambiguous rule');
+  });
+
+  test('should name a file that is not there at all', () => {
+    expect(
+      anchorFaults([{ file: 'gone.ts', find: 'x', breaks: 'a moved rule' }], read({})).join(' '),
+    ).toContain('a moved rule');
+  });
+
+  test('should report nothing when every anchor resolves exactly once', () => {
+    expect(
+      anchorFaults(
+        [
+          { file: 'a.ts', find: 'once', breaks: 'one' },
+          { file: 'b.ts', find: 'also', breaks: 'two' },
+        ],
+        read({ 'a.ts': 'once only', 'b.ts': 'also only' }),
+      ),
+    ).toEqual([]);
   });
 });

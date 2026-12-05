@@ -1,7 +1,14 @@
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { describeScope } from '../quality/mutation-scope.js';
-import { mutationsToRun, parseShard, sweepScope } from '../quality/mutation-selection.js';
+import {
+  anchorFaults,
+  mutationsToRun,
+  parseShard,
+  parseSince,
+  sweepScope,
+} from '../quality/mutation-selection.js';
 import { harnessMap, oneHop } from '../quality/touched.js';
 import { describeProvenance, tallyProvenance } from '../quality/mutation-provenance.js';
 import { PLAYWRIGHT_CLI } from '../tool-paths.js';
@@ -1690,6 +1697,27 @@ const MUTATIONS: Mutation[] = [
     source: 'Claude Opus 5 (SEC-2, the remote boundary, 2026-12-02)',
     breaks: 'An endpoint nobody classified must be refused, not read as the first one declared',
   },
+  {
+    file: 'src/quality/mutation-selection.ts',
+    find: "  if (argv.includes('--all')) {",
+    replace: '  if (false) {',
+    source: 'Claude Opus 5 (item 129, a sweep scoped to a commit range, 2026-12-05)',
+    breaks: 'A full sweep and a commit range asked for together must be refused, not resolved',
+  },
+  {
+    file: 'src/quality/mutation-selection.ts',
+    find: "  return next === undefined || next.startsWith('-') ? { ref: 'upstream' } : { ref: next };",
+    replace: "  return { ref: next ?? 'upstream' };",
+    source: 'Claude Opus 5 (item 129, a sweep scoped to a commit range, 2026-12-05)',
+    breaks: 'A flag following --since must not be read as a commit-ish',
+  },
+  {
+    file: 'src/quality/mutation-selection.ts',
+    find: '    if (hits !== 1) {',
+    replace: '    if (hits === 0) {',
+    source: 'Claude Opus 5 (item 129, a sweep scoped to a commit range, 2026-12-05)',
+    breaks: 'An anchor matching several places must be reported, not only one matching none',
+  },
 ];
 
 /**
@@ -1704,6 +1732,24 @@ const MUTATIONS: Mutation[] = [
  * about the rest, and the output below never lets it pretend otherwise. A partial
  * score read as a full one is precisely the failure this tool exists to prevent.
  */
+/**
+ * Paths that differ between a ref and the tree as it stands now.
+ *
+ * Deliberately `git diff <ref>` rather than `<ref>...HEAD`: the question is everything that
+ * changed since that point, committed or not, because a pre-push check run on a dirty tree should
+ * cover both. Untracked files are added separately, since a diff never sees them.
+ */
+async function changedSince(ref: string): Promise<string[]> {
+  const target = ref === 'upstream' ? '@{u}' : ref;
+  const { stdout } = await run('git', ['diff', '--name-only', target], { windowsHide: true });
+  const { stdout: untracked } = await run('git', ['ls-files', '--others', '--exclude-standard'], {
+    windowsHide: true,
+  });
+  return [...new Set([...stdout.split('\n'), ...untracked.split('\n')])]
+    .map((line) => line.trim().replace(/\\/g, '/'))
+    .filter((path) => path !== '');
+}
+
 async function changedFiles(): Promise<string[]> {
   const { stdout } = await run('git', ['status', '--porcelain'], { windowsHide: true });
   return stdout
@@ -1772,6 +1818,45 @@ if (process.argv.includes('--coverage')) {
 }
 
 /**
+ * `--anchors` checks that every mutation still points at exactly one place, and runs nothing.
+ *
+ * The same check already happened inside a sweep — but *after* the 65-second baseline, so a stale
+ * anchor surfaced partway into a run that rewrites source files in place. On a tree with
+ * uncommitted work that is the hazard that already bit once. A field rename broke an anchor twice
+ * in one week and a hand-written script caught it both times, which is the argument for making it
+ * a mode rather than a side effect.
+ */
+if (process.argv.includes('--anchors')) {
+  const faults = anchorFaults(MUTATIONS, (file) => {
+    try {
+      return readFileSync(file, 'utf8');
+    } catch {
+      return null;
+    }
+  });
+  console.log(
+    `${MUTATIONS.length} mutation(s) checked, ${faults.length} anchor(s) that do not resolve to ` +
+      `exactly one place.`,
+  );
+  for (const fault of faults) console.log(`  ${fault}`);
+  process.exit(faults.length === 0 ? 0 : 2);
+}
+
+/**
+ * `--since [ref]` scopes to a commit range rather than the working tree.
+ *
+ * Item 129. The default scope asks git what is dirty, and after a commit nothing is — so the
+ * mutation half of the pre-push rule was vacuous exactly when it mattered. `upstream` is resolved
+ * here because that is git's business, not a parser's; `@{u}` fails loudly on a branch with no
+ * upstream rather than guessing a remote.
+ */
+const since = parseSince(process.argv);
+if ('error' in since) {
+  console.error(since.error);
+  process.exit(2);
+}
+
+/**
  * The touched reach is what a run attempts unless `--all` asks for the whole set.
  *
  * The reasoning, and the figures behind it, are in `sweepScope`. The short version: 152 of
@@ -1807,7 +1892,7 @@ if ('error' in shard) {
 let selected = MUTATIONS;
 
 if (scoped) {
-  const touched = await changedFiles();
+  const touched = 'ref' in since ? await changedSince(since.ref) : await changedFiles();
   const map = await harnessMap();
   const neighbours = oneHop(map, touched);
   const inScope = [...touched, ...neighbours];

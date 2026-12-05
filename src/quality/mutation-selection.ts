@@ -135,3 +135,81 @@ export function sweepScope(argv: readonly string[]): SweepScope {
   }
   return all ? { kind: 'all' } : { kind: 'changed' };
 }
+
+/**
+ * `--since [ref]` — scope the sweep to a commit range instead of the working tree.
+ *
+ * **Item 129, and why it kept recurring.** `CLAUDE.md` says to run `npm test` and `npm run mutate`
+ * before a push. The first was always green; the second was **vacuous**, because the default scope
+ * reads the working tree, which is clean the moment you commit. The scope that matters before a
+ * push is what the unpushed commits changed, and the tool could not express it — so on 2026-12-01
+ * the mutation half of the pre-push rule did not run at all, and the covering set was counted
+ * afterwards by hand. A gate whose scope cannot name the thing it guards is advice, and
+ * `HANDOFF.md` says advice with no gate gets skipped.
+ *
+ * With no ref, the upstream branch: "what am I about to push" is the question nine times in ten,
+ * and the caller resolves `upstream` because that is git's business rather than a parser's.
+ *
+ * **It refuses `--all` alongside**, in the same place and for the same reason `sweepScope` refuses
+ * `--all --changed`: a scope nobody chose produces a score nobody asked for.
+ */
+export type SinceScope = { ref: string } | { absent: true } | { error: string };
+
+export function parseSince(argv: readonly string[]): SinceScope {
+  const at = argv.indexOf('--since');
+  if (at === -1) return { absent: true };
+
+  if (argv.includes('--all')) {
+    return {
+      error:
+        '--all and --since ask for different scopes. Pass one: --all sweeps the whole set, and ' +
+        '--since scopes to what changed in a range.',
+    };
+  }
+
+  const next = argv[at + 1];
+  // A flag is not a commit-ish. Reading one as a ref makes git refuse with a confusing message,
+  // or — worse — resolve something nobody meant.
+  return next === undefined || next.startsWith('-') ? { ref: 'upstream' } : { ref: next };
+}
+
+/** A mutation, reduced to what an anchor check needs. */
+export interface Anchored {
+  file: string;
+  find: string;
+  breaks: string;
+}
+
+/**
+ * Every mutation whose anchor does not resolve to exactly one place.
+ *
+ * **Why this is a function rather than a line inside the sweep.** The check already existed, but
+ * it ran *after* the 65-second baseline, so a stale anchor surfaced partway into a run that
+ * rewrites source files in place — on a tree with uncommitted work, the hazard that already bit
+ * once. A field rename broke an anchor twice in one week, and both times a hand-written script
+ * caught it rather than the tool.
+ *
+ * No match means a rule is silently unchecked while the score still reports a full denominator.
+ * Several matches is the same problem wearing a different hat: `String.replace` takes the first, so
+ * the mutation applies somewhere, just not necessarily where the rule lives.
+ */
+export function anchorFaults(
+  mutations: readonly Anchored[],
+  read: (file: string) => string | null,
+): string[] {
+  const faults: string[] = [];
+  for (const mutation of mutations) {
+    const text = read(mutation.file);
+    if (text === null) {
+      faults.push(`${mutation.file} cannot be read — ${mutation.breaks}`);
+      continue;
+    }
+    const hits = text.split(mutation.find).length - 1;
+    if (hits !== 1) {
+      faults.push(
+        `${hits === 0 ? 'no match' : `${hits} matches`} in ${mutation.file} — ${mutation.breaks}`,
+      );
+    }
+  }
+  return faults;
+}
