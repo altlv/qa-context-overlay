@@ -12,7 +12,7 @@ Attribution lives in `docs/sources.md`. None of that belongs here.
 
 ## Where we are
 
-Head is `875ae3c` — the commit this file was last checked against. A file cannot name
+Head is `b56cba6` — the commit this file was last checked against. A file cannot name
 the commit that contains it, so `npm run precommit` accepts HEAD itself, or HEAD's
 parent when the latest commit updated this file.
 
@@ -1598,6 +1598,42 @@ so sixteen green tests ran against code that `tsc` refused — unchecked index a
 `noUncheckedIndexedAccess`, in both the module and its own test file. Recorded because it is the
 same shape as every other entry in the standing hazard below: the instrument that was consulted
 could not give the answer that was wanted from it.
+
+### The first use of `--since` found three mislabellings in the report beside it — 2026-12-05
+
+The sweep over the four pushed commits came back **143 of 210 mutations, 143/143 caught, no
+survivors**, in **1731s — 28.9 minutes, mean 12.1s each**, with the slowest rule at 38.7s. That mean
+is the first one taken over a real population rather than a 24-mutation shard, and it sits close to
+the 13.5s measured then, so the earlier figure holds.
+
+**My estimate was wrong by five times, and in a way worth recording.** I predicted "roughly thirty
+mutations, about seven minutes". It selected 143 and took 29 minutes. The reason: I counted only
+mutations whose _file_ the range changed and ignored the one-hop neighbours the scope deliberately
+includes — the "touched means the flow around the change" definition the user asked for in the
+first place. The tool did what it was told; the estimate ignored half its own rule. Every
+prediction made about this sweep's cost has now been wrong, which is why the figures in this file
+are measurements and not projections.
+
+**Using it immediately found three stale strings in the report beside the number**, which is the
+failure `mutation-scope.ts` exists to prevent:
+
+- the header was the literal `Scoped to --changed`, so a run given `--since c3d0f83` named a flag
+  nobody passed;
+- the file list read `file(s) you changed`, when a commit range changed them and the reader may
+  have changed nothing;
+- and **twice** the message advised running "`npm run mutate` without `--changed`" to score the
+  whole set — wrong since the default inverted on 2026-11-30, because running it without a flag
+  _is_ the scoped run. It sent a reader back to the narrow scope they were trying to widen. A gate
+  that gives the wrong remedy is worse than one that says nothing: the reader follows it, gets the
+  same answer, and concludes the tool is broken rather than the advice.
+
+All four are fixed with tests, and `describeScope` now takes the scope as typed.
+
+**One thing not observed live, stated rather than implied.** To see the corrected message end to
+end I stashed the working tree for a clean run — which stashed the fix as well, so what I watched
+was `HEAD`'s old behaviour. The new strings are proven by unit tests only; the live check needs the
+fix committed first. That is the third time this week an instrument was perturbed by the act of
+measuring it, after the pipe-masked exit codes and the redirect files that dirtied the tree.
 
 ### Item 129 closed: a sweep can be scoped to a commit range, and its set checked in a second — 2026-12-05
 

@@ -1914,6 +1914,9 @@ if (scoped) {
   const coveredFiles = [...new Set(selected.map((mutation) => mutation.file))];
 
   const { decision, message } = describeScope({
+    // The scope as typed, so the header names the flag that produced the number rather than a
+    // fixed string. `--since` over a commit range used to report `Scoped to --changed`.
+    scope: 'ref' in since ? `--since ${since.ref}` : '--changed',
     selectedCount: selected.length,
     totalCount: MUTATIONS.length,
     touchedFiles: touched,

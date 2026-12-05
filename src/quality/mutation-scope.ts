@@ -48,6 +48,16 @@ export type MutationScopeDecision =
   | { kind: 'could-not-check'; reason: NoScopeReason; exitCode: 2 };
 
 export interface MutationScopeInput {
+  /**
+   * How the selection was scoped, as the caller would type it — `--changed`, or `--since <ref>`.
+   *
+   * Added 2026-12-05 after the first real use of `--since`: the header was the literal string
+   * `Scoped to --changed`, so a run over a commit range reported a scope nobody had asked for. A
+   * report that misnames its own scope is worse than a missing one, because the number beside it
+   * looks answerable. Optional so existing callers keep working, and `--changed` is the default
+   * because that is the scope that existed when the header was written.
+   */
+  scope?: string;
   /** Mutations whose file you touched. */
   selectedCount: number;
   /** Mutations registered in total, for the proportion. */
@@ -77,9 +87,9 @@ export function describeScope(input: MutationScopeInput): MutationScopeResult {
     return {
       decision: { kind: 'could-not-check', reason: 'nothing-has-changed', exitCode: 2 },
       message:
-        'The working tree reports no changed files, so --changed selected nothing. ' +
+        `Nothing changed in the scope given (${input.scope ?? '--changed'}), so it selected nothing. ` +
         'Nothing was checked, which is not the same as nothing being wrong: ' +
-        'run `npm run mutate` without --changed to score the whole set.',
+        'run `npm run mutate -- --all` to score the whole set.',
     };
   }
 
@@ -98,11 +108,11 @@ export function describeScope(input: MutationScopeInput): MutationScopeResult {
       },
       message:
         `None of the ${totalCount} registered mutation(s) names any of the ` +
-        `${touchedFiles.length} file(s) you changed, so nothing was checked. ` +
+        `${touchedFiles.length} file(s) that changed, so nothing was checked. ` +
         `This is NOT a pass — it is a gap in the mutation set.\n` +
         `${searched}\n` +
         `To check these, register a mutation against one of them in src/cli/mutate.ts; ` +
-        `to score what the set does cover, run \`npm run mutate\` without --changed.`,
+        `to score what the set does cover, run \`npm run mutate -- --all\`.`,
     };
   }
 
@@ -138,15 +148,15 @@ export function describeScope(input: MutationScopeInput): MutationScopeResult {
         // describes a remainder of nothing, which is the mislabelling this module exists for.
         (coveredChanged.length > 0
           ? `the other ${uncovered.length} of them`
-          : `${uncovered.length} of the file(s) you changed`) +
+          : `${uncovered.length} of the file(s) that changed`) +
         `, so this run says nothing about ${uncovered.length === 1 ? 'it' : 'them'}:\n` +
         `${listOf(uncovered)}`;
 
   return {
     decision: { kind: 'proceed' },
     message:
-      `Scoped to --changed: ${selectedCount} of ${totalCount} mutation(s), covering ` +
-      `${coveredChanged.length} of the ${touchedFiles.length} file(s) you changed` +
+      `Scoped to ${input.scope ?? '--changed'}: ${selectedCount} of ${totalCount} mutation(s), ` +
+      `covering ${coveredChanged.length} of the ${touchedFiles.length} file(s) that changed` +
       (coveredChanged.length > 0 ? `:\n${listOf(coveredChanged)}` : '.') +
       `${hop}${gap}`,
   };
