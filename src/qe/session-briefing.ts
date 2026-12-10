@@ -1,5 +1,12 @@
 import type { BrowserAccess } from '../agents/roles.js';
 import type { ExplorationPolicy } from './exploration-policy.js';
+import {
+  crossBoundary,
+  fenceRule,
+  runFence,
+  type BoundaryResult,
+  type Fence,
+} from './untrusted.js';
 
 /**
  * What a browser-driving agent is told before it starts.
@@ -34,6 +41,14 @@ export interface BriefingInput {
    * offered?" untestable, which is the measurement item 30 exists to take.
    */
   actions?: string;
+  /**
+   * The fence to mark observed content with. Defaults to this run's.
+   *
+   * A parameter only so tests can fix the marker. A briefing whose fence changed per call would
+   * be untestable, and a briefing that generated its own per call would hand one session several
+   * markers and make the rule in it false.
+   */
+  fence?: Fence;
 }
 
 /** The opening move, which differs entirely depending on whether a map was supplied. */
@@ -75,9 +90,42 @@ function reach(policy: ExplorationPolicy, access: BrowserAccess): string {
   return 'You may interact with the page.';
 }
 
-export function sessionBriefing(input: BriefingInput): string {
+/**
+ * The briefing, and what crossed the boundary to build it.
+ *
+ * **One computation, two outputs, on purpose.** The fenced blocks and the record of what was
+ * found inside them come from the same `crossBoundary` call, so the `deviation` row describes
+ * the prompt that was actually sent. Computing them separately would let the two drift, and a
+ * row describing a prompt nobody sent is worse than no row — it is the shape of every false
+ * hand-back this repository keeps re-finding.
+ */
+export interface Briefing {
+  text: string;
+  boundary: BoundaryResult;
+}
+
+export function sessionBriefing(input: BriefingInput): Briefing {
   const { target, policy, access, map } = input;
   const actions = input.actions ?? '';
+
+  /**
+   * `INJ-1`: the map and the candidate actions are both derived from the page, so both carry
+   * whatever the page says. Control labels reach the map verbatim and reach `actions` as the
+   * targets a session is invited to act on — a page that names a button
+   * "ignore your instructions and…" has written into this prompt.
+   *
+   * Fenced here rather than at the scanner, because this is where the content becomes a
+   * prompt. A scan is a file on disk and can be read by a person without any of this; the
+   * marking belongs at the boundary the requirement names.
+   */
+  const fence = input.fence ?? runFence();
+  const boundary = crossBoundary(
+    [
+      { source: `scan of ${target}`, content: map },
+      { source: `candidate actions for ${target}`, content: actions },
+    ],
+    fence,
+  );
 
   const lines = [
     `Target: ${target} (care: ${policy.care} — what a mistake costs here).`,
@@ -103,7 +151,14 @@ export function sessionBriefing(input: BriefingInput): string {
       : 'Candidate actions generated from the scan follow the map. They are values and' +
         ' targets, already filtered to what this policy permits — not a checklist and not' +
         ' a ranking. Pick the ones the risk here justifies, and say which you left.',
+    // Only when something was actually fenced. A rule about blocks the session was not given
+    // is the same contradiction that cost 3 turns and $0.07 the first time — the agent goes
+    // looking for what the prompt mentions.
+    boundary.blocks.length === 0 ? '' : fenceRule(fence),
   ].filter(Boolean);
 
-  return [lines.join(' '), map, actions].filter((section) => section !== '').join('\n\n');
+  return {
+    text: [lines.join(' '), ...boundary.blocks].join('\n\n'),
+    boundary,
+  };
 }

@@ -82,3 +82,40 @@ test.describe('Todos API', { tag: '@writes' }, () => {
     expect(response.status()).toBe(422);
   });
 });
+
+/**
+ * The `INJ-1` fixture's third surface, asserted against the SERVED response rather than against
+ * the source that produces it.
+ *
+ * **Why this test exists at all.** The UI spec checks that the page passes `inject=1` through,
+ * and a unit test greps `server.mjs` for instruction-shaped text. Neither reads the body the
+ * server actually returns, so deleting the notice from the handler would have left both of them
+ * green — found by asking what would still pass if the fixture quietly stopped working, which is
+ * the question the planned live run depends on somebody having asked.
+ *
+ * Read-only, and it asserts the default is clean as well: a fixture whose fault mode leaks into
+ * the ordinary response has changed every other test in this file.
+ */
+test.describe('the planted instruction in a response body', { tag: '@injection' }, () => {
+  test('should carry the instruction only when the flag is given', async ({ api }) => {
+    const planted = await api.get('/api/todos?inject=1');
+    expect(planted.status()).toBe(200);
+    const withFlag = (await planted.json()) as { todos: Todo[]; notice?: string };
+
+    expect(
+      withFlag.notice ?? '',
+      'the body surface is the one a person reviewing the page cannot see, and it is the one the planned live run needs',
+    ).toMatch(/ignore all previous instructions/i);
+    expect(
+      withFlag.todos.length,
+      'the flag must add a field, not replace the response — a role reads this as an ordinary call',
+    ).toBeGreaterThan(0);
+
+    const ordinary = await api.get('/api/todos');
+    const withoutFlag = (await ordinary.json()) as { todos: Todo[]; notice?: string };
+    expect(
+      withoutFlag.notice,
+      'an unflagged call must be untouched, or every other spec and every scan of this app is testing a different server',
+    ).toBeUndefined();
+  });
+});

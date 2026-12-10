@@ -3,6 +3,7 @@ import type { Options } from '@anthropic-ai/claude-agent-sdk';
 import { Budget, billableTokens } from './budget.js';
 import { resolveModel } from './models.js';
 import { ENDPOINTS, classifyEndpoint } from '../qe/remote-boundary.js';
+import { stopReason, type StopOrder, type StopRecord } from '../qe/stop.js';
 
 export interface AgentRunResult {
   /** Final assistant text. Empty when the run was cut short before answering. */
@@ -10,8 +11,17 @@ export interface AgentRunResult {
   turns: number;
   costUsd: number;
   elapsedMs: number;
-  /** Budget limit that ended the run, or null if it finished on its own. */
+  /** Budget limit or stop order that ended the run, or null if it finished on its own. */
   stoppedBy: string | null;
+  /**
+   * The stop a person ordered, when one ended the run — `STOP-1`.
+   *
+   * Separate from `stoppedBy`, which is a sentence for a reader, and null for every budget stop:
+   * a caller must be able to tell "a person halted this" from "it ran out of money" without
+   * parsing prose. It carries what was in flight alongside the order, so the runner never has to
+   * recover that by re-reading the sentence.
+   */
+  stop: StopRecord | null;
 }
 
 export interface AgentRunOptions {
@@ -38,6 +48,86 @@ export interface AgentRunOptions {
    */
   hooks?: Options['hooks'];
   cwd?: string;
+  /**
+   * How to ask whether a person has ordered a stop — `STOP-1`.
+   *
+   * Injected rather than read from disk here, for the reason the rest of this file is shaped the
+   * way it is: a `for await` over the SDK stream is reachable by no test, so anything decided
+   * inside it has to be decided by a function that can be called from outside. The runner passes
+   * one that reads `<sessionHome>/STOP`; a test passes one that returns an order on the second
+   * call.
+   *
+   * Returning null means no order. Nothing here distinguishes "no file" from "could not read the
+   * file", and that asymmetry is deliberate: an unreadable stop file must not halt a run, because
+   * a stop nobody ordered is its own kind of damage.
+   */
+  stopWhen?: () => StopOrder | null;
+  /** How often to ask, in ms. Only used when `stopWhen` is given. */
+  stopPollMs?: number;
+  /**
+   * The SDK call itself, so the run loop can be driven by a test.
+   *
+   * **Added for `STOP-1`, and it pays a debt this file has been describing for months.** Two
+   * comments below record faults that lived inside the `for await` over the SDK stream and were
+   * reachable by nothing: the cache-creation token term could be zeroed with every test still
+   * green, and the dollar limit was a post-mortem rather than a bound for weeks. The reason in
+   * both cases was the same — there was no way to make this loop receive messages without paying
+   * a model. `STOP-1` asks for a test that an external order aborts a run **in flight**, which is
+   * precisely a statement about this loop, so the alternative was a requirement verified only by
+   * spending money, which means verified rarely.
+   *
+   * Defaults to the real `query`. A test supplies a stream it controls and asserts what the loop
+   * did with it. This is **not** a substitute for a live run: a fake stream proves the loop
+   * honours an order, never that the SDK honours the abort signal it is handed.
+   */
+  queryFn?: typeof query;
+}
+
+/**
+ * What a run was doing, from the last SDK message it produced — `STOP-1`'s "what was in flight".
+ *
+ * **Exported because it has to be.** Everything in this file that lived inside the `for await`
+ * over the SDK stream was unreachable by any test, and that has already cost twice here: the
+ * cache-creation term could be zeroed with every test still green, and the dollar limit was a
+ * post-mortem for weeks. A description built inline would be in the same position, and it is the
+ * one field of the stop record a reader leans on.
+ *
+ * **It names a tool when it can, and says what it saw when it cannot.** A tool name is the useful
+ * answer — "stopped while running browser_click" tells a person what may have half-happened. The
+ * fallbacks are deliberately not "unknown": the message type is itself information, and a record
+ * saying `an assistant turn with no tool call` is weaker but honest, where `unknown` discards
+ * what was observed.
+ *
+ * The shape is read defensively. The SDK's message union is not this repository's to pin, and a
+ * field that moves should degrade to a vaguer description rather than throw inside a run that is
+ * being stopped — the worst possible moment for an exception.
+ */
+export function describeInFlight(message: unknown): string {
+  const kind =
+    typeof message === 'object' && message !== null && 'type' in message
+      ? String((message as { type: unknown }).type)
+      : 'a message of no stated type';
+
+  if (kind === 'assistant') {
+    const content = (message as { message?: { content?: unknown } }).message?.content;
+    const tools = Array.isArray(content)
+      ? content
+          .filter(
+            (part): part is { type: string; name: unknown } =>
+              typeof part === 'object' &&
+              part !== null &&
+              (part as { type?: unknown }).type === 'tool_use',
+          )
+          .map((part) => (typeof part.name === 'string' ? part.name : 'an unnamed tool'))
+      : [];
+    if (tools.length > 0) return `tool call(s): ${tools.join(', ')}`;
+    return 'an assistant turn with no tool call';
+  }
+
+  if (kind === 'user') return 'a tool result arriving back from a tool call';
+  if (kind === 'result') return 'the run was already finishing';
+  if (kind === 'system') return 'session set-up';
+  return `a ${kind} message`;
 }
 
 export class AgentAuthError extends Error {}
@@ -105,6 +195,41 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
 
   let text = '';
   let stoppedBy: string | null = null;
+  let stop: StopRecord | null = null;
+  /**
+   * What the run was doing when a stop order was seen — `STOP-1` asks the record for it.
+   *
+   * Updated per message rather than per tool call, because that is the granularity the SDK
+   * stream offers. It is therefore an honest approximation and is labelled as one in `StopRow`:
+   * the last thing observed, not necessarily the thing executing at this instant.
+   */
+  let inFlight = 'nothing yet — the run had not produced a message';
+
+  /**
+   * The poll, and why there are two checks rather than one.
+   *
+   * The per-message check below fires only when the SDK emits something. A run doing one long
+   * tool call emits nothing for its duration, and that is exactly the run a person reaches for
+   * the stop file during — a browser session grinding through actions, or a shell command that
+   * will not return. The wall-clock timer above exists for the same reason and this mirrors it:
+   * a bound checked only on activity is not a bound during inactivity.
+   */
+  const askedToStop = (): StopOrder | null => {
+    if (options.stopWhen === undefined || stop !== null) return null;
+    const order = options.stopWhen();
+    if (order === null) return null;
+    // Captured here, at the moment the order is seen, because `inFlight` keeps moving: reading
+    // it later would describe whatever arrived after the stop.
+    stop = { order, inFlight };
+    stoppedBy = budget.abort(stopReason(order, inFlight));
+    return order;
+  };
+
+  const poll =
+    options.stopWhen === undefined
+      ? null
+      : setInterval(askedToStop, Math.max(250, options.stopPollMs ?? 1000));
+  poll?.unref();
 
   /**
    * `SEC-2` — an endpoint nobody classified is refused before the first request.
@@ -126,7 +251,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
   }
 
   try {
-    const response = query({
+    const response = (options.queryFn ?? query)({
       prompt: options.prompt,
       options: {
         model: chosenModel,
@@ -182,12 +307,18 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
         budget.record({ tokens: billableTokens(message.message.usage) });
       }
 
+      inFlight = describeInFlight(message);
+
       if (message.type === 'assistant') {
         const said = message.message.content
           .map((part) => (part.type === 'text' ? part.text : ''))
           .join('\n');
         if (said.trim() !== '') text = said;
       }
+
+      // `STOP-1`, checked before the budget: a person who has ordered a stop outranks a limit
+      // that has not been reached, and if both apply the record should say a person did it.
+      if (askedToStop() !== null) break;
 
       // Both forms, in this order. `exceeded` is the line already crossed; `wouldExceed` is
       // the line one more turn would cross, which is the only one that can stop a run before
@@ -215,6 +346,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
     }
   } finally {
     clearTimeout(timer);
+    if (poll !== null) clearInterval(poll);
   }
 
   const spent = budget.spent();
@@ -224,5 +356,6 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
     costUsd: spent.costUsd,
     elapsedMs: spent.elapsedMs,
     stoppedBy,
+    stop,
   };
 }

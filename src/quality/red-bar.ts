@@ -163,8 +163,9 @@ export function combineReadings(readings: readonly FileReading[]): ProbeReading 
  * not sufficient, and treating it as the goal rewards the very thing test-first exists to avoid.
  *
  * It is reported as information rather than enforced because enforcing it today would refuse
- * almost the whole suite: of 68 defined ids, 9 are named by any test, and 0 of 193 mutations trace
- * to one. Measuring it on every run is how that figure stops being something nobody sees.
+ * most of the suite: of 68 defined ids, 17 are named by any test, and 21 of 217 mutations trace to
+ * one (2026-12-05; 9 and 0 of 193 four days earlier). Measuring it on every run is how that figure
+ * stops being something nobody sees — and it is why these two moved at all.
  *
  * **An id-shaped string is not an id.** `UTF-8`, `GONE-4` and `CAL-9` all match the shape and are
  * not requirements — the register stops at `CAL-4`. Counting shapes is the same error that gave the

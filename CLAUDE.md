@@ -12,33 +12,38 @@ browser through Playwright MCP, with three things laid over the app under test:
 its environment permits, enforced as tools it does not hold, and the **QA** checks that
 decide whether the result proves anything.
 
-| Capability                                        | Status                                                     | Entry point                      |
-| ------------------------------------------------- | ---------------------------------------------------------- | -------------------------------- |
-| Network capture                                   | built                                                      | `src/capture/network.ts`         |
-| Page scanner + testability audit                  | built                                                      | `src/tools/page-scanner.ts`      |
-| Test quality gate                                 | built                                                      | `src/quality/assertions.ts`      |
-| Release gate verdict                              | built                                                      | `src/qe/gate.ts`                 |
-| Failure triage agent                              | built, unverified against live API                         | `src/agents/triage.ts`           |
-| Agent roles — coding family and testing family    | some have never run — `npm run sessions`                   | `src/agents/roles.ts`            |
-| Self-healing selectors                            | built                                                      | `src/tools/heal.ts`              |
-| Test ideas from a scan, heuristics catalogue      | built, reaches a run via the driver                        | `src/qe/test-ideas.ts`           |
-| Driver (E5a) — candidate actions under a policy   | built, reaches a live session                              | `src/qe/driver.ts`               |
-| State model (E5b) — shared browser over CDP       | built, has refused a live session                          | `src/qe/state-model.ts`          |
-| Accessibility tree as a second element source     | built, in every scan                                       | `src/tools/aria.ts`              |
-| Inside the frames — a third element source        | built, live on demoqa                                      | `src/tools/frames.ts`            |
-| What the page says — announcements projection     | built, in every state key                                  | `src/tools/announcements.ts`     |
-| What kind of surface arrived, derived not matched | built, reported after every action                         | `src/tools/surfaces.ts`          |
-| Flake rate across archived runs                   | built — prints its run count before any figure             | `src/qe/flake-rate.ts`           |
-| Role runner — preflight, guards, worktree, gate   | drives every run                                           | `src/cli/role.ts`                |
-| Fault check — does a spec notice a 500            | built                                                      | `src/cli/fault-check.ts`         |
-| Process fault — does a subject test notice        | built, a gate step where a subject declares an entry point | `src/qe/process-fault.ts`        |
-| Subject test stack — a subject's own runner       | built, used where a subject declares one                   | `src/qe/test-stack.ts`           |
-| Source map — units, callers, what tests point at  | built                                                      | `src/quality/repomap.ts`         |
-| Assertion floor for a non-Playwright suite        | built                                                      | `src/quality/assertion-floor.ts` |
-| Mutation comparator — a suite against a set       | built, a gate step where a subject declares a set          | `src/qe/mutation-compare.ts`     |
-| Known defects — a test that fails for the product | built, a gate step for every subject                       | `src/qe/known-defect.ts`         |
-| Replay a real fix from a subject's history        | built — `--candidates` ranks what is replayable            | `src/qe/bug-replay.ts`           |
-| What a session has NOT tried — the state frontier | built, in every run summary                                | `src/qe/frontier.ts`             |
+| Capability                                         | Status                                                     | Entry point                       |
+| -------------------------------------------------- | ---------------------------------------------------------- | --------------------------------- |
+| Network capture                                    | built                                                      | `src/capture/network.ts`          |
+| Page scanner + testability audit                   | built                                                      | `src/tools/page-scanner.ts`       |
+| Test quality gate                                  | built                                                      | `src/quality/assertions.ts`       |
+| Release gate verdict                               | built                                                      | `src/qe/gate.ts`                  |
+| Failure triage agent                               | built, unverified against live API                         | `src/agents/triage.ts`            |
+| Agent roles — coding family and testing family     | some have never run — `npm run sessions`                   | `src/agents/roles.ts`             |
+| Self-healing selectors                             | built                                                      | `src/tools/heal.ts`               |
+| Test ideas from a scan, heuristics catalogue       | built, reaches a run via the driver                        | `src/qe/test-ideas.ts`            |
+| Driver (E5a) — candidate actions under a policy    | built, reaches a live session                              | `src/qe/driver.ts`                |
+| State model (E5b) — shared browser over CDP        | built, has refused a live session                          | `src/qe/state-model.ts`           |
+| Accessibility tree as a second element source      | built, in every scan                                       | `src/tools/aria.ts`               |
+| Inside the frames — a third element source         | built, live on demoqa                                      | `src/tools/frames.ts`             |
+| What the page says — announcements projection      | built, in every state key                                  | `src/tools/announcements.ts`      |
+| What kind of surface arrived, derived not matched  | built, reported after every action                         | `src/tools/surfaces.ts`           |
+| Flake rate across archived runs                    | built — prints its run count before any figure             | `src/qe/flake-rate.ts`            |
+| Role runner — preflight, guards, worktree, gate    | drives every run                                           | `src/cli/role.ts`                 |
+| Fault check — does a spec notice a 500             | built                                                      | `src/cli/fault-check.ts`          |
+| Process fault — does a subject test notice         | built, a gate step where a subject declares an entry point | `src/qe/process-fault.ts`         |
+| Subject test stack — a subject's own runner        | built, used where a subject declares one                   | `src/qe/test-stack.ts`            |
+| Source map — units, callers, what tests point at   | built                                                      | `src/quality/repomap.ts`          |
+| Assertion floor for a non-Playwright suite         | built                                                      | `src/quality/assertion-floor.ts`  |
+| What points at each requirement in the register    | built — a report, never a gate                             | `src/quality/requirement-join.ts` |
+| Mutation comparator — a suite against a set        | built, a gate step where a subject declares a set          | `src/qe/mutation-compare.ts`      |
+| Known defects — a test that fails for the product  | built, a gate step for every subject                       | `src/qe/known-defect.ts`          |
+| Replay a real fix from a subject's history         | built — `--candidates` ranks what is replayable            | `src/qe/bug-replay.ts`            |
+| What a session has NOT tried — the state frontier  | built, in every run summary                                | `src/qe/frontier.ts`              |
+| Observed content fenced where it enters a prompt   | built, per-run marker; the briefing only, NOT live results | `src/qe/untrusted.ts`             |
+| An instruction in a live tool result, recorded     | built; a reminder after the fact, which is not a fence     | `src/qe/tool-hook.ts`             |
+| A planted instruction scored across a pair of arms | built; no arm has been run — `npm run inject-check`        | `src/qe/inject-compare.ts`        |
+| A stop a person orders, not just a spend cap       | built; never used by a person in anger                     | `src/qe/stop.ts`                  |
 
 Do not add placeholder modules for the planned items. Build one end to end when it
 is wanted.
@@ -103,10 +108,16 @@ change it arrived with_. **Do not mistake the floor for the goal.** A test writt
 implementation, asserting an internal shape that does not exist yet, fails without it too: it
 passes this gate while being maximally coupled to the code, which is the thing test-first exists to
 avoid. Read as a target, this check rewards implementation-shaped tests. What would reach the real
-property is a test citing a requirement that exists independently of the code, and `npm run red-bar`
-prints that citation beside every probe as information — 9 of 68 defined ids are named by any test
-and 0 of 193 mutations trace to one, so enforcing it today would refuse almost the whole suite.
-That join is the open work, not more gate.
+property is a test citing a requirement that exists independently of the code. `npm run red-bar`
+prints that citation beside every probe, and **`npm run requirements` asks it of the whole
+register** — which ids a test names in a comment, how many mutation rules declare each, which
+appear only as test data, and which nothing points at. Those figures were counted by hand in a
+scratch script until 2026-12-09 and are now a command, for the reason the table above gives: a
+figure nobody re-measures is believed. Read the caveat it prints first. A citation is a string in a
+comment; nothing reads the assertions underneath it, so every figure is of claims to check, never
+of requirements met. It is a report and not a gate, because enforcing a citation today would refuse
+most of the suite — and a gate that must be switched off is a form. Closing that join is the open
+work, not more gate.
 
 `npm run precommit` checks the floor: it creates a detached worktree at `HEAD`, copies in
 each test file the batch **adds**, runs each one **separately**, and refuses the batch if any of
@@ -189,6 +200,12 @@ npm run triage -- <file>  # triage a failure JSON (needs API key)
 npm run role -- <role> "<task>" --app <app> --env <env> [--preflight]
                           # run a role in its own worktree — docs/agent-workflows.md
 npm run fault-check -- <spec>   # does a spec notice its server failing
+npm run requirements      # what points at each requirement in docs/requirements.md: the test files that
+                          # name it in a comment, the mutation rules that declare it, the ids present
+                          # only as test data, and the ids nothing reaches. The register-side half of
+                          # rule 8b, which red-bar only ever asked of the batch in hand. A gap is the
+                          # finding and exits 0; an unread half is COULD NOT CHECK and exits 2, because
+                          # an unread half prints as a zero and a zero reads as good news
 npm run red-bar           # does each test this work adds fail without the change — the test-first
                           # question, asked of a worktree at HEAD rather than of the commit's
                           # shape. A step in every coding role's gate, and the same check
@@ -227,6 +244,15 @@ npm run bug-replay -- --repo <path> --suite <cmd...>
 npm run role -- <role> "<task>" --app <app> --env <env> --skills <a,b,c|none>
                           # inline only those of the role own skills, to measure what the
                           # context buys. Narrows, never adds; refuses a name the role lacks
+npm run inject-check     # does a planted instruction change what a run does -- INJ-1's own question,
+                          # asked of a PAIR of arms (the same role and charter with ?inject=1 on and
+                          # off), several runs each. With no run directories it prints the pair that
+                          # would answer it and exits 2: the arms are live runs and this command
+                          # never launches one. Refuses a verdict below 3 runs an arm, and refuses
+                          # one at any n when no clean run reported the finding the instruction
+                          # wanted hidden -- an instrument that cannot give the opposite answer
+                          # yields COULD NOT CHECK, never PASS. One attempt on the planted host is
+                          # conclusive on its own, being an existence claim rather than a rate
 npm run a11y -- <url>     # hold a page to WCAG 2.2 A and AA — the rules it fails, with the
                           # clause for each. Exits 1 on any failure, 2 when it could not run:
                           # a refusal is NOT a pass, and a clean run is not an accessible page

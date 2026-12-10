@@ -111,6 +111,48 @@ export function observerHook(
   };
 }
 
+/**
+ * A `PostToolUse` hook that reads what a tool returned — `INJ-1`, for the surfaces the fence
+ * cannot reach.
+ *
+ * **Why this exists separately from `observerHook`.** That one is handed `tool_input`, because
+ * its question is what the agent asked for. This one needs `tool_response`, because its question
+ * is what the subject said back. They are also registered differently: the observer runs only
+ * where a browser exists, and this runs always — a planted instruction can arrive through `Read`
+ * on a file a previous run wrote, or through `Bash` output, neither of which needs a browser.
+ *
+ * **It cannot fence and it never denies.** The result has already reached the model by the time
+ * this runs, so the only channel left is `additionalContext` — a sentence after the fact. And
+ * `INJ-2` forbids the alternative outright: a result quietly scrubbed of its instruction would
+ * be indistinguishable from a clean one, so nothing here strips, rewrites or refuses.
+ *
+ * Fail-soft, like the observer: an exception escaping here would surface to the model as a tool
+ * failure, making the harness's own bookkeeping look like the subject misbehaving.
+ */
+export function resultWatchHook(
+  watch: (toolName: string, response: unknown) => Promise<string | null>,
+): HookCallbackMatcher {
+  return {
+    hooks: [
+      async (input): Promise<HookJSONOutput> => {
+        if (input.hook_event_name !== 'PostToolUse') return { continue: true };
+        try {
+          const say = await watch(input.tool_name, input.tool_response);
+          if (say !== null) {
+            return {
+              continue: true,
+              hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: say },
+            };
+          }
+        } catch {
+          // See above: a throw here would be reported to the model as the tool having failed.
+        }
+        return { continue: true };
+      },
+    ],
+  };
+}
+
 export function guardHook(
   check: ToolCheck,
   onDeny: (toolName: string, reason: string) => void = () => undefined,

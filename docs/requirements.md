@@ -559,6 +559,29 @@ verdict on the commit that tree would produce.
 
 ---
 
+## TRACE — a requirement and the check that stands in for it
+
+**TRACE-1 — A test that stands in for a requirement names it, and what the suite points at is
+measured against the register rather than asserted.**
+_Prevents:_ a suite nobody can tie back to what it was meant to check, and a figure about that tie
+being counted by hand. Rule 8b in `CLAUDE.md` states the property the red bar cannot reach: an
+added test failing without the change it arrived with is satisfied by a test written _about_ the
+implementation, which is maximally coupled to the code and is the thing test-first exists to
+avoid. A citation to an id that exists outside the code is the only part of that property a script
+can see. Until 2026-12-09 that citation was printed for the batch in hand and never for the
+register, and the register-side figures quoted in `CLAUDE.md` were counted by hand in a scratch
+script — the habit that `npm run mutate -- --since` was built to end, repeated in another corner.
+_Verified by:_ `npm run requirements`, which reports per defined id the test files naming it in a
+comment, the mutation rules declaring it, the ids present only as test data and the ids nothing
+reaches; and a test that an unread half is `COULD NOT CHECK` rather than a measured zero. **The
+command cannot settle this requirement on its own.** It reads no assertions, so it counts claims to
+check and never requirements met, and a citation in a passing comment is indistinguishable from a
+requirement six assertions pin. `TRACE-1` holds for an id only where a reader has confirmed the
+citing test exercises it — the command narrows that reading to the ids worth reading, and the ids
+it reports as reached by nothing need no reading at all.
+
+---
+
 ## RAT — the gauges
 
 Last, because they are gauges over everything above and meaningless before it.

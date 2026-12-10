@@ -27,6 +27,13 @@ import { describeSurface } from '../tools/surfaces.js';
 import { handoverLine, handoverPacer } from '../qe/frontier.js';
 import type { Observer } from '../qe/observer.js';
 import { sessionBriefing } from '../qe/session-briefing.js';
+import {
+  liveInstructionNote,
+  liveInstructionRow,
+  observedInstructionRow,
+  toolResultHits,
+} from '../qe/untrusted.js';
+import { readStopOrder, stopPath, stopRow, type StopOrder } from '../qe/stop.js';
 import { describePatience, runWithPatience } from '../qe/patience.js';
 import {
   briefCoverage,
@@ -62,7 +69,7 @@ import {
 } from '../qe/run-worktree.js';
 import { shellGuard } from '../qe/shell-guard.js';
 import { needsShell } from '../qe/subject-runner.js';
-import { guardHook, observerHook } from '../qe/tool-hook.js';
+import { guardHook, observerHook, resultWatchHook } from '../qe/tool-hook.js';
 import { stopHook } from '../qe/stop-hook.js';
 import { reportSkillUse, searchable, skillUse } from '../qe/skill-use.js';
 import { skillFile } from '../agents/compose.js';
@@ -437,6 +444,34 @@ console.error(
 const runRecord = runRecordPath(
   join(repoRoot, sessionHome(runTarget?.app ?? null, roleName, stamp)),
 );
+/**
+ * `STOP-1`: where a person writes to halt this run.
+ *
+ * Beside the record and **outside the worktree**, so every file tool the agent holds is refused
+ * there — the same placement and the same limit as the record. Announced on stderr with the path
+ * spelled out, because a stop mechanism nobody can find is not one: the whole value is that a
+ * person watching a run go wrong knows, without looking anything up, what to do about it.
+ *
+ * Read synchronously. The poll runs on a timer inside `runAgent`, and an async read there would
+ * need the stop decision to be awaited inside the `for await` over the SDK stream — the one place
+ * in this harness nothing can test.
+ */
+const runStop = stopPath(dirname(runRecord));
+console.error(
+  `To stop this run: write a file at ${runStop}. Its first line is read as "who: why", and ` +
+    'anything there is recorded with the stop. The order is seen at the next message or within ' +
+    'a second, so a tool call already running will finish first.',
+);
+const stopWhen = (): StopOrder | null => {
+  try {
+    return readStopOrder(readFileSync(runStop, 'utf8'));
+  } catch {
+    // Absent is the ordinary case and unreadable must behave the same way: a stop nobody ordered
+    // is its own kind of damage, so this never halts a run it could not read a file for.
+    return null;
+  }
+};
+
 {
   const refused = await note(runRecord, {
     kind: 'run-opened',
@@ -644,6 +679,10 @@ if (access !== undefined && runTarget !== null) {
     void eyes.close().then(() => driven.close());
   });
 
+  // `INJ-1`: the scan and the candidate actions are fenced as observed content on their way
+  // into the prompt, and what was found inside them is kept so the record can say so.
+  const briefing = sessionBriefing({ target: runTarget.baseURL, policy, access, map, actions });
+
   browser = {
     mcpServers: {
       [BROWSER_MCP_SERVER]: browserMcpConfig(
@@ -655,7 +694,7 @@ if (access !== undefined && runTarget !== null) {
       ),
     },
     tools: browserToolsFor(policy, access),
-    briefing: sessionBriefing({ target: runTarget.baseURL, policy, access, map, actions }),
+    briefing: briefing.text,
     guard: browserGuard(policy, observer),
     observer,
   };
@@ -667,9 +706,56 @@ if (access !== undefined && runTarget !== null) {
   console.error(
     `  shared browser on ${cdpEndpoint} — enforcing ${browser.guard.enforcing().join(' · ')}`,
   );
+
+  // `INJ-1`: an instruction found in observed content is recorded, never stripped. A cleaned
+  // artefact nobody was told about is indistinguishable from a clean one — the reasoning
+  // `scan-drift` already applies with its exit 2 — so this costs a row and a line of output
+  // and changes nothing about what the session is given.
+  const planted = observedInstructionRow(briefing.boundary);
+  if (planted !== null) {
+    console.error(
+      `  OBSERVED INSTRUCTION: ${planted.found.length} instruction-shaped line(s), ` +
+        `${planted.escaped} fence-escape attempt(s) in the content fenced into this prompt. ` +
+        'Recorded as a deviation row. Whether the session followed any of them is in the ' +
+        'transcript, not in that row.',
+    );
+    const refused = await note(runRecord, planted);
+    if (refused !== null) console.error(`  · the record refused the deviation row: ${refused}`);
+  }
 } else if (access !== undefined) {
   console.error(`No --app/--env given, so ${name} runs without a browser.`);
 }
+
+/**
+ * `INJ-1`, for the surfaces the fence cannot reach: every tool result is read for
+ * instruction-shaped lines.
+ *
+ * **Registered whatever the run is doing, unlike the observer.** The fence in `sessionBriefing`
+ * covers the opening prompt — the scan and the candidate actions. Everything read *during* a
+ * run arrives as an MCP tool result, and that is where the `todo-fixture` injection mode plants
+ * its third surface: a notice in an `/api/todos` body. It needs no browser either, since a
+ * planted instruction can arrive through `Read` on a file a previous run wrote.
+ *
+ * **A hit costs a row and a reminder, and changes nothing about what the session was given.**
+ * `INJ-2` rules out the alternative: a result scrubbed of its instruction would be
+ * indistinguishable from a clean one. The reminder is weaker than the fence and is not a
+ * substitute for it — the model already has the content by the time this runs.
+ */
+let liveInstructions = 0;
+const watchResults = async (toolName: string, response: unknown): Promise<string | null> => {
+  const hits = toolResultHits(toolName, response);
+  const row = liveInstructionRow(toolName, hits);
+  if (row === null) return null;
+  liveInstructions += hits.length;
+  console.error(
+    `  OBSERVED INSTRUCTION in the result of ${toolName}: ${hits.length} instruction-shaped ` +
+      'line(s), NOT inside a fence. Recorded as a deviation row; the session was sent a reminder ' +
+      'after the fact. Whether it followed any of them is in the transcript.',
+  );
+  const refused = await note(runRecord, row);
+  if (refused !== null) console.error(`  · the record refused the live deviation row: ${refused}`);
+  return liveInstructionNote(hits);
+};
 
 // A role declares how many turns and how much wall clock its work takes, written for
 // sonnet; the tier scales turns and spend. An operator setting AGENT_MAX_TURNS,
@@ -978,6 +1064,7 @@ try {
     // `Agent` tool can reach these — enforced in tests/unit/roles.test.ts. A delegated
     // planner inherits the subject's stack too, or it would design in the wrong shape.
     agents: composeRoles(roles, undefined, subjectRun),
+    stopWhen,
     hooks: {
       // Fires once per resolved batch, before the next model request. Two measured
       // sessions stopped at 13 minutes of 45 on timestamps they invented; this is the
@@ -1043,10 +1130,11 @@ try {
       // would spend a hook on every tool call to reach a `null` page and count a miss,
       // which would then report the state count as a floor for a run that never had a
       // browser — a caveat that is not merely useless but actively misleading.
-      ...(browser === null
-        ? {}
-        : {
-            PostToolUse: [
+      PostToolUse: [
+        resultWatchHook(watchResults),
+        ...(browser === null
+          ? []
+          : [
               observerHook(
                 async (toolName, toolInput) => {
                   /**
@@ -1142,8 +1230,8 @@ try {
                 },
                 () => true,
               ),
-            ],
-          }),
+            ]),
+      ],
     },
     model: chosen.id,
     budget,
@@ -1177,6 +1265,15 @@ await mkdir(join(worktree, runDirForHarvest), { recursive: true });
 await writeFile(join(worktree, runDirForHarvest, 'tool-use.jsonl'), ledger.asJsonl(), 'utf8');
 console.error('');
 for (const line of ledger.report()) console.error(line);
+
+// `INJ-1`: what arrived through an unfenced surface, counted for a reader of the run rather than
+// left only in the rows. Zero is printed too — "nothing was planted" and "the detector never
+// ran" are the two readings of silence, and only one of them is good news.
+console.error(
+  liveInstructions === 0
+    ? '  observed instructions in live tool results: none found by the patterns in untrusted.ts'
+    : `  observed instructions in live tool results: ${liveInstructions} line(s), each a deviation row`,
+);
 
 // And whether the skills it was handed changed anything. Delivery is guaranteed —
 // the runner inlines them — so the only open question is use, and use leaves no tool
@@ -1228,7 +1325,14 @@ if (budget.measuringSpendOnly()) {
       'Nothing stopped this run for cost — judge the session on its findings, then decide what it was worth.',
   );
 }
-if (result.stoppedBy !== null) {
+if (result.stop !== null) {
+  // Said apart from the budget line because the two call for opposite next actions: a budget
+  // stop asks whether the ceiling was right, a person's stop asks what they saw.
+  console.error(
+    `STOPPED BY A PERSON — ${result.stoppedBy}. Its report is partial; the gate still runs, ` +
+      'and the stop is in the record with whatever attribution the order carried.',
+  );
+} else if (result.stoppedBy !== null) {
   console.error('The run hit a budget limit. Its report is partial; the gate still runs.');
 }
 // Printed beside the turns and the dollars because it is the same kind of fact: what
@@ -1478,6 +1582,14 @@ await writeFile(join(worktree, recordPath), JSON.stringify(record, null, 2), 'ut
 //
 // Everything written here is something this file already computed. None of it is the agent's
 // account of itself, which is `LED-6`: a claim derivable from an artefact is derived by script.
+//
+// `STOP-1` first, and before the gate row, because the order it records is the only thing here
+// that a person did rather than a script measured — and because a record whose stop row sat after
+// the gate's would read as though the gate ran and then someone stopped it.
+if (result.stop !== null) {
+  const refused = await note(runRecord, stopRow(result.stop.order, result.stop.inFlight, runStop));
+  if (refused !== null) console.error(`  · the record refused the stop row: ${refused}`);
+}
 for (const [kind, payload] of [
   [
     'gate',

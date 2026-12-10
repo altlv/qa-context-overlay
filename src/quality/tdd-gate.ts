@@ -17,8 +17,9 @@
  *
  * What would reach the real property is a test citing a requirement that exists independently of
  * the code. `src/quality/red-bar.ts` reports that citation beside every probe, as information:
- * 9 of 68 defined ids are named by any test and 0 of 193 mutations trace to one, so enforcing it
- * today would refuse almost the whole suite. Closing that is `PLAN.md`'s, not this file's.
+ * 17 of 68 defined ids are named by any test and 21 of 217 mutations trace to one (2026-12-05), so
+ * enforcing it today would still refuse most of the suite. Closing that is `PLAN.md`'s, not this
+ * file's.
  *
  * **Why this question replaced the commit's shape, on 2026-12-01.** The first version of this gate
  * ran the added tests on the tree as it arrived and refused them for passing while source changed,

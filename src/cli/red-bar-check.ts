@@ -84,8 +84,9 @@ const verdict = tddVerdict({
  * probe is a floor, and read as a goal it rewards implementation-shaped tests.
  *
  * This is the weaker but honest signal for the real property, printed every run so the figure is
- * not something only `mutate --coverage` ever shows. It is not a gate: 9 of 68 defined ids are
- * named by any test, so refusing an uncited test would refuse almost the whole suite.
+ * not something only `mutate --coverage` ever shows. It is not a gate: 17 of 68 defined ids are
+ * named by any test (2026-12-05, up from 9 on 2026-12-01), so refusing an uncited test would still
+ * refuse most of the suite.
  */
 const register = existsSync('docs/requirements.md')
   ? definedIds(readFileSync('docs/requirements.md', 'utf8'))
