@@ -46,13 +46,47 @@ export async function detectInterstitial(
   const title = await page.title().catch(() => '');
 
   // --- Bot challenge ------------------------------------------------------
-  const challengeTraffic = calls.find(
+  const isChallengePath = (path: string): boolean =>
+    path.includes('/cdn-cgi/challenge-platform') ||
+    path.includes('/_Incapsula_Resource') ||
+    path.includes('/akam/');
+
+  const challengeTraffic = calls.find((call) => isChallengePath(call.path));
+
+  /**
+   * A successful data call the application made for itself.
+   *
+   * **Challenge traffic alone does not mean the challenge page is what we are looking at**, and
+   * reading it that way produced a false negative of the worst shape on 2026-12-11: a scan of
+   * `practicesoftwaretesting.com` was headlined "THIS IS NOT THE APPLICATION" while it had in
+   * fact reached the application — Angular v20 detected, 102 interactive controls, 85 test ids,
+   * and `/brands`, `/categories/tree` and `/products` all answering 200. Cloudflare's
+   * `jsd/oneshot` fingerprint fires on an ordinary load of any protected site; the comment
+   * above this function argued that challenge traffic "survives even when the page renders
+   * something innocuous", which is true of a real challenge and also true of a site that is
+   * merely behind Cloudflare. The instrument measured the protection and reported the page.
+   *
+   * So the traffic now needs corroboration, and the corroborating signal is chosen to still
+   * fire on the case this function exists for. A challenge page issues its document, its own
+   * challenge scripts and nothing else: there is no application API behind it. `resourceType`
+   * is what tells those apart — the document itself returns 200 on a challenge page, so a
+   * status check alone would not have been enough.
+   */
+  const appTraffic = calls.find(
     (call) =>
-      call.path.includes('/cdn-cgi/challenge-platform') ||
-      call.path.includes('/_Incapsula_Resource') ||
-      call.path.includes('/akam/'),
+      (call.resourceType === 'xhr' || call.resourceType === 'fetch') &&
+      !isChallengePath(call.path) &&
+      call.status !== null &&
+      call.status >= 200 &&
+      call.status < 300,
   );
-  if (challengeTraffic !== undefined || /__cf_chl|__cf_bm=/.test(url)) {
+
+  const challengeConfirmed =
+    (challengeTraffic !== undefined &&
+      (appTraffic === undefined || CHALLENGE_TITLES.test(title))) ||
+    /__cf_chl|__cf_bm=/.test(url);
+
+  if (challengeConfirmed) {
     return {
       kind: 'bot-challenge',
       evidence:

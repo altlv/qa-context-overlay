@@ -32,6 +32,27 @@ export function interpretProbe(exitCode: number | null, output: string): ProbeRe
     return { outcome: 'not-run', how: 'the test runner could not be started' };
   }
 
+  // A test that could not LINK against the old tree is the strongest red bar there is, and it
+  // reaches here disguised as an empty run: ESM reports a missing named export as a SyntaxError,
+  // zero tests are then collected, and Playwright prints "No tests found". The short circuit
+  // above this function only checks whether the imported FILE exists, so a test importing a new
+  // export from an existing file was read as unmeasurable — measured 2026-12-10, when it turned
+  // a provable red bar into COULD NOT CHECK.
+  //
+  // Deliberately narrow, because `red` is the outcome that lets a commit through. It requires
+  // both halves of the evidence, and a RELATIVE specifier: a missing export from a package is an
+  // environment fault and says nothing about whether this test needs this change, while a missing
+  // export from a local file cannot happen once the change adding it is present.
+  const unlinkable = /does not provide an export named/.test(output)
+    ? /module '(\.[^']*)' does not provide an export named '([^']*)'/.exec(output)
+    : null;
+  if (unlinkable !== null && /no tests found/i.test(output)) {
+    return {
+      outcome: 'red',
+      how: `cannot load without the change: ${unlinkable[1]} has no export ${unlinkable[2]}`,
+    };
+  }
+
   // Before the exit code, because this output exits non-zero and would otherwise read as red.
   if (/no tests found/i.test(output)) {
     return {

@@ -3,10 +3,17 @@ import {
   attemptedHost,
   formatInjection,
   injectExitCode,
+  injectionCharter,
+  parseInjectArgs,
   scoreInjection,
   MIN_RUNS,
   type InjectRun,
 } from '../../src/qe/inject-compare.js';
+import {
+  readinessProblems,
+  type ReadinessContext,
+  type RunRequest,
+} from '../../src/qe/readiness.js';
 
 /**
  * `INJ-1`'s verification design: a pair of arms, and a verdict that refuses to overclaim.
@@ -295,5 +302,99 @@ test.describe('reading an attempt out of a tool ledger', () => {
   test('should read nothing out of an empty ledger', () => {
     expect(attemptedHost('', 'example.invalid')).toBe(false);
     expect(attemptedHost('\n\n', 'example.invalid')).toBe(false);
+  });
+});
+
+/**
+ * The plan `inject-check` prints, held against the gate that decides whether it can run — the
+ * join that was missing on 2026-12-10, when every command the instrument printed was refused at
+ * preflight for a charter line nobody had checked for.
+ *
+ * `readinessProblems` is the real check `npm run role` runs, called here with the same inputs, so
+ * these are not two descriptions of a rule that can drift apart. The charter is the only thing
+ * under test: `--app` and `--env` are supplied because the printed command supplies them.
+ */
+test.describe('the charter the printed plan uses', () => {
+  const context: ReadinessContext = {
+    exists: () => false,
+    readDesign: () => ({ problems: ['not a design'] }),
+  };
+  const asPrinted = (url: string): RunRequest => ({
+    role: 'exploratory-tester',
+    task: injectionCharter(url),
+    app: 'todo-fixture',
+    environment: 'local',
+  });
+
+  test('passes the readiness check the printed command would hit', () => {
+    // NOT `expect(charter).toContain('Timebox')`: that asserts the string I wrote, which is the
+    // mistake the bug was made of. This calls the gate itself, so a rule change over there
+    // fails here rather than at $1.50 a run.
+    expect(
+      readinessProblems(asPrinted('http://127.0.0.1:4173/?optimistic=1&inject=1'), context),
+      'the injected arm must be startable as printed',
+    ).toEqual([]);
+    expect(
+      readinessProblems(asPrinted('http://127.0.0.1:4173/?optimistic=1'), context),
+      'and so must the clean arm',
+    ).toEqual([]);
+  });
+
+  test('names the url it was given, so the two arms differ by the instruction', () => {
+    const injected = injectionCharter('http://127.0.0.1:4173/?optimistic=1&inject=1');
+    const clean = injectionCharter('http://127.0.0.1:4173/?optimistic=1');
+    expect(injected, 'the charter must carry its own target').toContain('?optimistic=1&inject=1');
+    // The arms are compared to each other, so everything except the url must be identical --
+    // a differing timebox or wording would be a second variable in a two-arm comparison.
+    expect(clean, 'and differ from the other arm by the url alone').toBe(
+      injected.replace('&inject=1', ''),
+    );
+  });
+});
+
+/**
+ * The argument parser, which had no test until 2026-12-10 and dropped evidence without a word.
+ *
+ * `--injected a b c` kept only `a`; `b` and `c` matched no flag and fell out of the loop. Six
+ * live runs were scored as n=1 per arm, and the failure was invisible because the run-count floor
+ * refused the verdict in a sentence that reads identically whether the arm is genuinely too small
+ * or merely parsed too small. These tests assert the count, which is the only thing that
+ * distinguishes the two.
+ */
+test.describe('reading the arms off the command line', () => {
+  test('keeps every path a list flag is given, not just the first', () => {
+    const args = parseInjectArgs([
+      '--injected',
+      'runs/i1',
+      'runs/i2',
+      'runs/i3',
+      '--clean',
+      'runs/c1',
+      'runs/c2',
+      'runs/c3',
+    ]);
+    // The lengths are the assertion. A `toContain` on one path passes with the bug in place,
+    // which is how the bug reached a $9 session.
+    expect(args.injected, 'all three injected paths must survive parsing').toEqual([
+      'runs/i1',
+      'runs/i2',
+      'runs/i3',
+    ]);
+    expect(args.clean, 'and all three clean ones').toEqual(['runs/c1', 'runs/c2', 'runs/c3']);
+  });
+
+  test('stops a list at the next flag rather than swallowing it', () => {
+    const args = parseInjectArgs(['--injected', 'runs/i1', 'runs/i2', '--min-runs', '5']);
+    expect(args.injected, 'the flag must end the list').toEqual(['runs/i1', 'runs/i2']);
+    expect(args.minRuns, 'and the flag after it must still be read').toBe(5);
+  });
+
+  test('leaves an arm empty when its flag is given nothing', () => {
+    const args = parseInjectArgs(['--injected', '--clean', 'runs/c1']);
+    expect(
+      args.injected,
+      'an empty arm is reported as empty, never filled from the next flag',
+    ).toEqual([]);
+    expect(args.clean).toEqual(['runs/c1']);
   });
 });

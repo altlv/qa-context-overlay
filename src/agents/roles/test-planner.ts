@@ -12,7 +12,13 @@ import { GUARDRAILS, OUTPUT, TEST_LEVELS, SHARED_SKILLS, TOOLBOX } from '../comm
 export const testPlanner: AgentDefinition = {
   description:
     'Decides what to test, at which level, and how much — risk ranking, level allocation, technique choice, and the cases that fall out. Use before any spec is written, or when someone asks "what should I test here". Not for writing the tests (the coder roles), and not for judging whether observed behaviour is a defect (failure-investigator).',
-  maxTurns: 20,
+  // 20 was below the floor of this role's own instructions, and the first live run proved it:
+  // STOPPED at the turn limit in 109s having read five skill files and hunted for evidence it
+  // could not reach, with no design written. The mandated method is five skill loads, a
+  // seven-dimension decomposition, a cited risk per item, a level and technique per case, an
+  // exclusion list, `honesty-check`, then `check-report` and the fixes it asks for. At the
+  // measured ~5s a turn, 60 turns is ~300s and stays inside the role's wall clock.
+  maxTurns: 60,
   tools: ['Read', 'Grep', 'Glob', 'Bash', 'Write'],
   skills: [
     ...SHARED_SKILLS,
@@ -69,5 +75,22 @@ they actually have — do not widen it into a test strategy for the whole app.
 
 ${TOOLBOX}
 
-${OUTPUT}`,
+${OUTPUT}
+
+# Where the design goes, which is not where the report goes
+
+Two files, one authored document. The gate checks both paths and neither is optional:
+
+1. **The design: \`apps/<app>/designs/<feature>.md\`.** This is the durable location a coder is
+   later pointed at with \`--design\`, and the post-run gate FAILS the run outright if no file
+   matching \`apps/<app>/designs/*.md\` was written. Nothing above told you this path, and until
+   2026-12-10 nothing told any role: the first live run of this role wrote only the report and
+   failed for a path it had never been given.
+2. **The run report: \`artifacts/run/report.md\`.** The runner looks only under
+   \`artifacts/run/\` and \`reports/\`, so the design does not satisfy it from \`designs/\`.
+
+Write the design at (1), then copy it to (2) — \`cp\` is enough, and it is one document, not two
+pieces of work. Both must parse as \`report: test-design\` with a populated \`cases\` list, since
+\`check-report\` is run against the design and a design with no cases is what a coder cannot
+implement.`,
 };

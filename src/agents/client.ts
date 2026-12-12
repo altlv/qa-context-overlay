@@ -186,12 +186,62 @@ export function model(): string {
  * whatever CLAUDE.md and settings the developer happens to have locally, so the
  * same harness would behave differently on two machines and in CI.
  */
+/**
+ * Start releasing an SDK stream we have stopped reading, and do not wait for it.
+ *
+ * **`iterator.return()` cannot interrupt an in-flight `await`.** A generator suspended at an
+ * await — which is what a run mid-tool-call is — takes a return completion only once that await
+ * settles, so awaiting the call is the same as awaiting the tool call. Measured while building
+ * this: with disposal awaited, a 150ms limit against 3s of silence returned at **3001ms**, the
+ * full silence. The wait it was supposed to bound had simply moved.
+ *
+ * So teardown is initiated and abandoned. That is weaker than it looks and the weakness is the
+ * honest part: the SDK's cleanup may or may not complete, and nothing here measures whether the
+ * `claude` subprocess exits. What is bounded is the harness's own wait, which is the half this
+ * repository controls. Errors are swallowed because a throw from a stream nobody reads any more
+ * is not the run's outcome, and an unhandled rejection would crash a run that ended correctly.
+ */
+function disposeQuietly(iterator: AsyncIterator<unknown>): void {
+  if (iterator.return === undefined) return;
+  void Promise.resolve(iterator.return()).catch(() => {
+    // Teardown of an abandoned stream says nothing about the run's own outcome.
+  });
+}
+
 export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult> {
   const budget = options.budget ?? Budget.fromEnv();
-  // The per-message check below only fires when a message arrives; this catches a
-  // run that goes quiet mid-tool-call and would otherwise hang past the limit.
-  const timer = setTimeout(() => budget.abort('wall-clock timeout'), budget.limits.timeoutMs);
-  timer.unref();
+  /**
+   * The wall clock, which has to stop **us** waiting rather than ask the SDK to stop working.
+   *
+   * It used to do only the latter: a timer called `budget.abort()`, which aborts the
+   * `AbortController` handed to `query()`. Measured on a live run 2026-12-10 — a `test-planner`
+   * run with a 480s limit was aborted at 480s and **ran for 2129s**, 4.4x over, doing 39 tool
+   * calls after the signal. The signal is sent and not honoured in flight, so a limit enforced
+   * only that way is advice.
+   *
+   * The loop below is the reason a late abort goes unnoticed: `await iterator.next()` blocks for
+   * as long as the current tool call takes, and every limit check happens after a message
+   * arrives. A run that goes quiet mid-call is checked by nothing. So the deadline is a promise
+   * raced against each `next()`, and the harness returns at its limit whether or not anything
+   * downstream cooperates.
+   *
+   * `budget.abort()` is still called, because a future SDK that honours the signal should get it,
+   * and because the record should say the wall clock is what stopped the run.
+   *
+   * **What this does not promise:** that the `claude` subprocess dies. Disposing the iterator
+   * runs the SDK's own cleanup, which is the documented way to release it, but nothing here
+   * measures the child's exit. The claim is bounded: the harness stops waiting on time.
+   */
+  const WALL_CLOCK = Symbol('wall-clock timeout');
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<typeof WALL_CLOCK>((resolve) => {
+    timer = setTimeout(() => {
+      budget.abort('wall-clock timeout');
+      resolve(WALL_CLOCK);
+    }, budget.limits.timeoutMs);
+    // Unreferenced so a pending deadline cannot by itself keep the process alive.
+    timer.unref();
+  });
 
   let text = '';
   let stoppedBy: string | null = null;
@@ -272,7 +322,24 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       },
     });
 
-    for await (const message of response) {
+    // A manual iterator, so each wait can be raced against the deadline. `for await` cannot:
+    // it owns the wait, and the limit checks at the foot of the body are only reached once a
+    // message has arrived.
+    const iterator = response[Symbol.asyncIterator]();
+    for (;;) {
+      const arrived = await Promise.race([iterator.next(), deadline]);
+      if (arrived === WALL_CLOCK) {
+        // `exceeded()` phrases this condition already — "timeout after Ns (limit Ms)" — and it
+        // is what the foot of the loop reports when a message happens to arrive late. Reusing it
+        // keeps one vocabulary for one condition, rather than two strings a reader must learn
+        // are the same thing.
+        stoppedBy ??= budget.exceeded() ?? 'wall-clock timeout';
+        disposeQuietly(iterator);
+        break;
+      }
+      if (arrived.done === true) break;
+      const message = arrived.value;
+
       if (message.type === 'result') {
         budget.record({ turns: message.num_turns, costUsd: message.total_cost_usd });
         if (message.subtype === 'success') {
@@ -345,7 +412,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       throw error;
     }
   } finally {
-    clearTimeout(timer);
+    if (timer !== undefined) clearTimeout(timer);
     if (poll !== null) clearInterval(poll);
   }
 

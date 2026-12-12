@@ -2,7 +2,7 @@ import '../env.js';
 import { chromium } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { apps } from '../../apps/registry.js';
@@ -11,6 +11,11 @@ import { AgentAuthError, runAgent } from '../agents/client.js';
 import type { AgentRunOptions } from '../agents/client.js';
 import { fundsTheOpening, Budget, DEFAULT_LIMITS } from '../agents/budget.js';
 import { composeRoles, composeSystemPrompt, skillsFor } from '../agents/compose.js';
+import { buildManifest, manifestFile, manifestHash, sha256 } from '../qe/context-manifest.js';
+import { asRow, deviationCheck, renderClaims, unresolvedContexts } from '../qe/claims.js';
+import { aggregate, verdictOf, type Verdict } from '../qe/verdicts.js';
+import { derivedClaims, gateShortfall } from '../qe/run-claims.js';
+import { canonicalise } from '../qe/ledger.js';
 import { TOKENS_PER_USD, budgetForTier, resolveModel } from '../agents/models.js';
 import { describeBudget, describeSpend } from '../agents/budget-line.js';
 import { levelOfRole } from '../agents/subject-prompt.js';
@@ -27,6 +32,12 @@ import { describeSurface } from '../tools/surfaces.js';
 import { handoverLine, handoverPacer } from '../qe/frontier.js';
 import type { Observer } from '../qe/observer.js';
 import { sessionBriefing } from '../qe/session-briefing.js';
+import {
+  EVIDENCE_DIR,
+  evidenceBriefing,
+  evidencePlan,
+  type FoundSession,
+} from '../qe/session-evidence.js';
 import {
   liveInstructionNote,
   liveInstructionRow,
@@ -906,7 +917,49 @@ if (subjectConfig?.mutations !== undefined && families[name] === 'coding') {
   }
 }
 
-const prompt = `${browser === null ? '' : `${browser.briefing}\n\n`}# Where you work\n\nYour working directory is a git worktree of this repository at ${base.slice(0, 7)}. Every file you read or write stays inside it.\n\n${targetLine}${design}${coverage}${task}`;
+/**
+ * Earlier sessions' reports, copied in so the role can read them.
+ *
+ * `sessions/` is gitignored, so it is absent from every worktree, and the file guard refuses the
+ * main checkout. Without this a role told to design from session notes cannot reach them — see
+ * `src/qe/session-evidence.ts` for what that cost the first live `test-planner` run.
+ *
+ * Staging failures are reported and do not stop the run: the briefing is built from what was
+ * actually copied, so a run whose evidence could not be staged says it has none rather than
+ * naming a directory that is empty.
+ */
+let evidence = '';
+if (runTarget !== null && reusePath === undefined) {
+  const home = join(await mainCheckout(repoRoot), 'sessions', runTarget.app);
+  try {
+    const found: FoundSession[] = [];
+    for (const entry of await readdir(home, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      found.push({ session: entry.name, files: await readdir(join(home, entry.name)) });
+    }
+    const plan = evidencePlan(found);
+    for (const copy of plan.copies) {
+      const to = join(worktree, copy.to);
+      await mkdir(dirname(to), { recursive: true });
+      await copyFile(join(home, copy.session, copy.file), to);
+    }
+    evidence = evidenceBriefing(plan, runTarget.app);
+    if (plan.copies.length > 0) {
+      console.error(
+        `Staged ${plan.copies.length} file(s) from ${new Set(plan.copies.map((c) => c.session)).size} earlier session(s) at ${EVIDENCE_DIR}/`,
+      );
+    }
+  } catch (error) {
+    // ENOENT is the ordinary case: no session has been kept against this app yet.
+    if ((error as { code?: string }).code !== 'ENOENT') {
+      console.error(
+        `Could not stage session evidence (${(error as Error).message}) — the run goes on without it.`,
+      );
+    }
+  }
+}
+
+const prompt = `${browser === null ? '' : `${browser.briefing}\n\n`}# Where you work\n\nYour working directory is a git worktree of this repository at ${base.slice(0, 7)}. Every file you read or write stays inside it.\n\n${targetLine}${evidence}${design}${coverage}${task}`;
 
 const shell = shellGuard({
   environment: runTarget?.environment ?? null,
@@ -975,6 +1028,75 @@ const systemPrompt = composeSystemPrompt(role, undefined, subjectRun, skillsOnly
 const funding = fundsTheOpening(systemPrompt.length, budget.limits.maxTokens);
 if (funding.verdict === 'fatal') refuse(funding.message!);
 if (funding.message !== null) console.error(`Budget TIGHT: ${funding.message}`);
+
+// ── CTX-1: write down what this run was told ──────────────────────────────────────
+//
+// Beside the record and outside the worktree, for the same reason and with the same limit: every
+// file tool the agent holds is refused there, so what a run claims about its own context cannot be
+// edited by the run.
+//
+// Written here rather than at the end because a run that dies still had a context, and the whole
+// point of this file is comparing a run with another one — including a run that failed.
+//
+// The task is deliberately not part of the manifest; `src/qe/context-manifest.ts` says why, and
+// `notCovered` carries it so a reader has it without the hash claiming to fix it.
+const manifest = buildManifest(
+  {
+    role: roleName,
+    model: chosen.id,
+    app: runTarget?.app ?? null,
+    environment: runTarget?.environment ?? null,
+    care: runTarget?.care ?? null,
+    // The resolved policy, not its name: a preset edited in `exploration-policy.ts` changes what
+    // this run was permitted, and a manifest that did not move would say two such runs matched.
+    policy:
+      runTarget === null ? null : sha256(canonicalise(policyFor(runTarget.care))).slice(0, 16),
+    limits: {
+      maxTurns: budget.limits.maxTurns,
+      maxUsd: budget.limits.maxUsd,
+      maxTokens: budget.limits.maxTokens ?? null,
+      timeoutMs: budget.limits.timeoutMs,
+    },
+    systemPrompt,
+    skills: chosenSkills.skills,
+    inputs: designPath === undefined ? [] : [{ kind: 'design' as const, path: designPath }],
+    harnessCommit: base,
+  },
+  (path) => readFileSync(resolve(workRoot, path), 'utf8'),
+);
+const manifestPath = join(dirname(runRecord), 'context-manifest.json');
+await mkdir(dirname(manifestPath), { recursive: true });
+await writeFile(
+  manifestPath,
+  `${JSON.stringify(
+    manifestFile(manifest, {
+      task,
+      taskSha256: sha256(task),
+      stamp,
+      worktree,
+      systemPromptChars: systemPrompt.length,
+    }),
+    null,
+    2,
+  )}\n`,
+  'utf8',
+);
+const contextHash = manifestHash(manifest);
+console.error(
+  `Context manifest ${contextHash.slice(0, 12)} at ${manifestPath} — ` +
+    `${manifest.skills.length} skill(s), model ${manifest.model}, harness ${base.slice(0, 7)}. ` +
+    'Two runs comparable only where this hash is accounted for.',
+);
+{
+  const refused = await note(runRecord, {
+    kind: 'context-manifest',
+    hash: contextHash,
+    skills: manifest.skills.map((skill) => `${skill.name}@${skill.sha256.slice(0, 8)}`),
+    model: manifest.model,
+    harnessCommit: base,
+  });
+  if (refused !== null) console.error(`  · the record refused the manifest row: ${refused}`);
+}
 
 const pace = handoverPacer();
 
@@ -1567,6 +1689,10 @@ for (const step of plan.steps) {
     name: step.name,
     passed: run.outcome === 'passed',
     output: run.output.slice(-30),
+    // What ran and what it returned, so a `passed` claim can be earned rather than judged.
+    // `LED-2` names both, and this row is the only place either exists.
+    command: [step.command ?? process.execPath, ...step.args].join(' '),
+    exitCode: run.code,
   });
   console.error(`  ${describePatience(step.name, run)}`);
   if (run.outcome !== 'passed') {
@@ -1590,6 +1716,107 @@ if (result.stop !== null) {
   const refused = await note(runRecord, stopRow(result.stop.order, result.stop.inFlight, runStop));
   if (refused !== null) console.error(`  · the record refused the stop row: ${refused}`);
 }
+// ── LED-1 to LED-6: the claims this run earned, derived by script ─────────────────
+//
+// Rows in the record the run already writes, hash-chained and anchored, outside the worktree.
+// `src/qe/claims.ts` says why a claim is a row here rather than a second file, and `run-claims.ts`
+// says which rows a script can earn — including the one it cannot: a `passed` row for the gate,
+// because `GateRecord.steps` records neither the command line nor the exit code.
+//
+// The author block on every row carries the context manifest hash, which is `CTX-3`.
+{
+  const hashOf = async (relative: string): Promise<{ sha256: string; text: string } | null> => {
+    try {
+      const text = await readFile(join(worktree, relative), 'utf8');
+      return { sha256: sha256(text), text };
+    } catch {
+      // Absent is a real outcome, not an error: a run killed early wrote no gate file, and
+      // `derivedClaims` emits no row rather than a row with a zero in it.
+      return null;
+    }
+  };
+  const gateArtefact = await hashOf(recordPath);
+  const ledgerArtefact = await hashOf(`${runDir}/tool-use.jsonl`);
+  const facts = {
+    author: {
+      runId: `${roleName}-${stamp}`,
+      role: roleName,
+      modelId: chosen.id,
+      contextManifestHash: contextHash,
+    },
+    invocation: ['npm run role --', ...process.argv.slice(2)].join(' '),
+    gateFile: gateArtefact === null ? null : { path: recordPath, sha256: gateArtefact.sha256 },
+    gate:
+      gateArtefact === null
+        ? null
+        : {
+            passed: gatePassed(record),
+            steps: record.steps.length,
+            failed: record.steps.filter((step) => !step.passed).length,
+            problems: record.problems.length,
+            notRun: record.notRun.length,
+          },
+    toolLedger:
+      ledgerArtefact === null
+        ? null
+        : {
+            path: `${runDir}/tool-use.jsonl`,
+            sha256: ledgerArtefact.sha256,
+            calls: ledgerArtefact.text.split('\n').filter((line) => line.trim() !== '').length,
+          },
+    gateSteps: record.steps.map((step) => ({
+      name: step.name,
+      passed: step.passed,
+      command: step.command,
+      exitCode: step.exitCode,
+    })),
+    changedPaths: changed,
+    spentUsd: spent.costUsd,
+    durationSeconds: Math.round(spent.elapsedMs / 1000),
+  };
+
+  const { claims, refused } = derivedClaims(facts);
+  for (const claim of claims) {
+    const problem = await note(runRecord, asRow(claim));
+    if (problem !== null) console.error(`  · the record refused a claim row: ${problem}`);
+  }
+  for (const gap of refused) console.error(`  · no claim row for ${gap}`);
+
+  const shortfall = gateShortfall(facts);
+  if (shortfall !== null) console.error(`  · ${shortfall}`);
+
+  // `CTX-3`, checked rather than assumed: a row carrying a hash that resolves to no manifest is
+  // as unrecoverable as a row carrying none, and reads better.
+  const dangling = unresolvedContexts(claims, new Set([contextHash]));
+  if (dangling.length > 0) {
+    console.error(
+      `  · ${dangling.length} claim row(s) name a context manifest that is not the one this run wrote: ` +
+        dangling.map((row) => `${row.id}@${row.hash.slice(0, 8)}`).join(', '),
+    );
+  }
+
+  /**
+   * `LED-5`, reported and not enforced — and the reason is the one the requirement join gives
+   * for staying a report.
+   *
+   * No role's prompt asks for a deviation row, so gating on one today would fail every run that
+   * produced work, for a thing nothing was told to do. A refusal that names what you must write
+   * to silence it is a form. What closes this is the agent-facing half: the shared output
+   * contract telling a role to declare its latitude or declare none, and then this is a gate step.
+   */
+  const latitude = deviationCheck(claims, changed, false);
+  console.error(
+    `  · LED-5 ${latitude.verdict}: ${latitude.because}` +
+      (latitude.verdict === 'FAIL'
+        ? ' — reported, not gated: no role prompt asks for this row yet. The observed-instruction ' +
+          'rows above, at kind `deviation`, are a different thing: they record what arrived in a ' +
+          'tool result, not what latitude the run took'
+        : ''),
+  );
+  console.error(`Claims: ${claims.length} row(s)`);
+  for (const line of renderClaims(claims)) console.error(`    ${line}`);
+}
+
 for (const [kind, payload] of [
   [
     'gate',
@@ -1653,7 +1880,20 @@ await noteInIndex(
           ['blocker', 'major', 'minor'].includes(finding.severity),
         ).length
       : null,
-    gate: passed ? 'PASS' : 'FAIL',
+    // `VER-3`: a run a person stopped did not fail its gate, and the index said it had. The
+    // aggregate below names which of the three decided it, so a reader is not left guessing
+    // whether `FAIL` means the steps went red or the run never reached them.
+    gate: aggregate([
+      { name: 'the gate steps', verdict: gatePassed(record) ? 'PASS' : 'FAIL' },
+      {
+        name: 'the run itself',
+        verdict:
+          result.stoppedBy === null
+            ? 'PASS'
+            : ((): Verdict => verdictOf({ ran: 'not-started', because: result.stoppedBy! }))(),
+      },
+      { name: "the run's own record", verdict: recordJudged.verdict },
+    ]).verdict,
     costUsd: spent.costUsd,
     home: harvest.home,
   }),

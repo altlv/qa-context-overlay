@@ -1,3 +1,4 @@
+import type { Verdict } from './verdicts.js';
 import { appendFile, cp, mkdir, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { findReport } from './run-report.js';
@@ -163,7 +164,17 @@ export function indexLine(input: {
   app: string | null;
   environment: string | null;
   defects: number | null;
-  gate: 'PASS' | 'FAIL';
+  /**
+   * `VER-1` and `VER-3`: a stopped run is not a failed one.
+   *
+   * This was `'PASS' | 'FAIL'`, and the boolean feeding it in `src/cli/role.ts` is
+   * `gatePassed(record) && result.stoppedBy === null && recordJudged.verdict === 'PASS'` — so a
+   * run a person stopped, or one whose gate never reached its steps, was written into the index as
+   * a run whose gate went red. That is the fold this register is a list of, on the one line a
+   * person reads to see what has been run, and it reads as a worse outcome than actually happened.
+   * `STOP-2` owns the rest of that story; the column itself is fixed here.
+   */
+  gate: Verdict;
   costUsd: number;
   home: string;
 }): string {

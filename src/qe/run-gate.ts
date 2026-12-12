@@ -82,7 +82,14 @@ const PLAYWRIGHT = PLAYWRIGHT_CLI;
 
 const SPEC = /\.(?:spec|test)\.ts$/;
 const APP_SPEC = /^apps\/[^/]+\/tests\/.+\.spec\.ts$/;
-const DESIGN = /^apps\/[^/]+\/designs\/.+\.md$/;
+/**
+ * Where a design must be written for this gate to see it.
+ *
+ * Exported so a test can hold the pattern against the path `test-planner` is actually told, which
+ * nothing did until 2026-12-10: the role was instructed to write `artifacts/run/report.md` and
+ * gated on this, so its first live run failed for a path it had never been given.
+ */
+export const DESIGN = /^apps\/[^/]+\/designs\/.+\.md$/;
 
 const posix = (path: string): string => path.replace(/\\/g, '/');
 
@@ -387,7 +394,26 @@ export interface GateRecord {
   report: string;
   /** Every file the run was counted as changing, including any a person edited meanwhile. */
   changed: string[];
-  steps: { name: string; passed: boolean; output: string[] }[];
+  steps: {
+    name: string;
+    passed: boolean;
+    output: string[];
+    /**
+     * The argv this step actually ran, as one line, and what it returned.
+     *
+     * **Added 2026-12-12, because `LED-2` refused a claim without them.** A `passed` claim needs
+     * a captured exit code and the command line that produced it; this record carried a name, a
+     * boolean and the tail of the output, so the strongest thing a script could say about a gate
+     * step was a judgement over this file. The gate had spawned a real process with a real code
+     * the whole time and thrown both away at the one site that writes this row.
+     *
+     * `exitCode` is `null` where the step was stopped rather than finished — `PatienceResult.code`
+     * says so — and that is not foldable into a failure: a step killed for silence returned
+     * nothing, and nothing is not zero and not one.
+     */
+    command: string;
+    exitCode: number | null;
+  }[];
   problems: string[];
   notRun: string[];
   /** Where the proof lives: results, traces, captures. */

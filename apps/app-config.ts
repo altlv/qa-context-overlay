@@ -68,6 +68,20 @@ export interface AppConfig {
    */
   scanScope?: string;
   /**
+   * The attribute this subject marks its elements with, when it is not `data-testid`.
+   *
+   * Playwright's `getByTestId` reads `data-testid` and nothing else unless told otherwise, so
+   * against a subject using `data-test` every such locator finds **no element** — a failure
+   * that reads as the control being absent rather than as the configuration being wrong.
+   * The scanner already reports the attribute it found; this is where that answer is kept so a
+   * generated spec can use the locators the scan printed. `playwright.config.ts` passes it to
+   * the project's `use`.
+   *
+   * Registered subjects that need it: `practicesoftwaretesting` (`data-test`). Absent means
+   * Playwright's default, which is the right answer for every other subject here.
+   */
+  testIdAttribute?: string;
+  /**
    * True when the app is not ours — someone else's repository or service.
    *
    * This is **ownership**, not risk; risk is carried by the environment key. It

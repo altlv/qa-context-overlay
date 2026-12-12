@@ -101,7 +101,13 @@ export default defineConfig({
       return {
         name: app.name,
         testDir: `./apps/${app.name}/tests`,
-        use: { ...devices['Desktop Chrome'], baseURL: target.baseURL },
+        use: {
+          ...devices['Desktop Chrome'],
+          baseURL: target.baseURL,
+          // Only when the subject declares one: passing `undefined` would override
+          // Playwright's own default rather than leave it alone.
+          ...(app.testIdAttribute !== undefined ? { testIdAttribute: app.testIdAttribute } : {}),
+        },
         ...(grep !== undefined ? { grep } : {}),
       };
     }),

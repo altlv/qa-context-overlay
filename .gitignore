@@ -29,3 +29,12 @@ sessions/
 # Outsourcing briefs and contractor hand-backs. Never committed: a brief names the
 # files it wants built, so it cannot satisfy the dead-path check in `npm run precommit`.
 handovers/
+
+# A scan writes three files beside each other: the JSON a tool reads, a plain-text
+# report, and the captured traffic. Only the JSON belongs in the repository. The
+# .ndjson carries full response bodies — a third party's markup, under their
+# copyright, from a site whose `care` level says bodies are not ours to keep — and
+# it was about to be committed on 2026-12-11 because nothing here said otherwise.
+# The precedent was already right: countdown-timer tracks only its .json.
+apps/*/scans/*.network.ndjson
+apps/*/scans/*.txt

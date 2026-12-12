@@ -10,6 +10,7 @@ import juiceShop from './juice-shop/app.config.js';
 import mcpa from './mcpa/app.config.js';
 import petstore from './petstore/app.config.js';
 import polymerShop from './polymer-shop/app.config.js';
+import practicesoftwaretesting from './practicesoftwaretesting/app.config.js';
 import todoFixture from './todo-fixture/app.config.js';
 import webtestingcourse from './webtestingcourse/app.config.js';
 
@@ -33,5 +34,6 @@ export const apps: AppConfig[] = [
   mcpa,
   petstore,
   polymerShop,
+  practicesoftwaretesting,
   webtestingcourse,
 ];

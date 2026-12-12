@@ -211,3 +211,53 @@ test.describe('whether an added test cites a requirement at all', () => {
     expect(citedRequirements(source, defined)).toEqual(['LED-1']);
   });
 });
+
+/**
+ * A test that cannot LINK against the old tree, which reached the reader disguised as an empty run.
+ *
+ * Measured 2026-12-10: `tests/unit/design-path-join.test.ts` imports a named export added by the
+ * same change. The file it imports from already existed, so the missing-import short circuit — which
+ * asks only whether the FILE is there — passed it through to a real run. ESM then refused the link,
+ * Playwright collected nothing and printed "No tests found", and the strongest red bar there is was
+ * reported as COULD NOT CHECK.
+ *
+ * Every assertion below is about the narrowness of the rule, because `red` is the outcome that lets
+ * a commit through.
+ */
+test.describe('reading a run that could not link', () => {
+  const unlinkable = (specifier: string, name: string): string =>
+    `SyntaxError: The requested module '${specifier}' does not provide an export named '${name}'\nError: No tests found.`;
+
+  test('reads a missing local export as red, not as unmeasurable', () => {
+    const reading = interpretProbe(1, unlinkable('../../src/qe/run-gate.js', 'DESIGN'));
+    expect(reading.outcome, 'a test that cannot load without the change is red').toBe('red');
+    expect(reading.how, 'and the reason names what was missing').toContain('DESIGN');
+  });
+
+  test('will not read a missing PACKAGE export as red', () => {
+    // A bare specifier is a dependency problem in the probe worktree and says nothing about
+    // whether this test needs this change. Reading it as red would be a pass nobody measured.
+    const reading = interpretProbe(1, unlinkable('@playwright/test', 'test'));
+    expect(reading.outcome, 'an environment fault is not evidence of sensitivity').toBe('not-run');
+  });
+
+  test('still reads a genuinely empty run as unmeasurable', () => {
+    // No SyntaxError: nothing matched, which is not an answer either way. This is the behaviour
+    // the new rule must not swallow.
+    const reading = interpretProbe(1, 'Error: No tests found.');
+    expect(reading.outcome, 'an empty run remains unreadable').toBe('not-run');
+  });
+
+  test('does not read a link error alone as red without an empty run', () => {
+    // Both halves are required. A SyntaxError in output that still ran tests is a different
+    // situation, and guessing at it is how a loose reading becomes a false red.
+    const reading = interpretProbe(
+      1,
+      "SyntaxError: The requested module '../../src/x.js' does not provide an export named 'Y'\n  1 failed",
+    );
+    expect(reading.outcome, 'a failing run is read as the failure it is').toBe('red');
+    expect(reading.how, 'but not via the unlinkable rule').toBe(
+      'an added test failed without the change',
+    );
+  });
+});

@@ -1,0 +1,3131 @@
+{
+  "stack": {
+    "url": "https://practicesoftwaretesting.com/",
+    "title": "Practice Software Testing - Toolshop - v5.0",
+    "detectedAt": "2026-12-11T16:59:25.902Z",
+    "frameworks": [
+      {
+        "name": "Angular",
+        "evidence": "[ng-version]",
+        "version": "20.0.5"
+      }
+    ],
+    "rendering": "spa",
+    "testIdAttribute": {
+      "name": "data-test",
+      "count": 2
+    },
+    "testIdCandidates": [
+      {
+        "name": "data-test",
+        "count": 2
+      }
+    ],
+    "webComponents": {
+      "customElements": [
+        "app-root",
+        "app-header",
+        "router-outlet",
+        "app-footer",
+        "app-chat-widget",
+        "app-live-activity-widget"
+      ],
+      "shadowRoots": 0
+    },
+    "clientRouting": true
+  },
+  "scan": {
+    "url": "https://practicesoftwaretesting.com/",
+    "title": "Practice Software Testing - Toolshop - v5.0",
+    "scannedAt": "2026-12-11T16:59:27.102Z",
+    "counts": {
+      "interactive": 102,
+      "inputs": 2,
+      "submits": 1,
+      "stateful": 62,
+      "blocked": 1,
+      "withTestId": 85,
+      "forms": 2,
+      "tables": 0
+    },
+    "frames": [
+      "(no src)"
+    ],
+    "shadowHosts": [],
+    "interactive": [
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Documentation",
+        "testId": null,
+        "affordance": "navigation",
+        "suggested": "getByRole('link', { name: \"Documentation\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Testing Guide",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('button', { name: \"Testing Guide\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "🐛 Bug Hunting",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('button', { name: \"🐛 Bug Hunting\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Practice Software Testing - Toolshop",
+        "testId": null,
+        "affordance": "navigation",
+        "suggested": "getByRole('link', { name: \"Practice Software Testing - Toolshop\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "li",
+        "type": null,
+        "role": "menuitem",
+        "accessibleName": "Home",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('menuitem', { name: \"Home\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Home",
+        "testId": "nav-home",
+        "affordance": "navigation",
+        "suggested": "getByTestId('nav-home')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-current": "page"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "li",
+        "type": null,
+        "role": "menuitem",
+        "accessibleName": "Categories",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('menuitem', { name: \"Categories\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Categories",
+        "testId": "nav-categories",
+        "affordance": "control",
+        "suggested": "getByTestId('nav-categories')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-expanded": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "li",
+        "type": null,
+        "role": "menuitem",
+        "accessibleName": "Contact",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('menuitem', { name: \"Contact\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Contact",
+        "testId": "nav-contact",
+        "affordance": "navigation",
+        "suggested": "getByTestId('nav-contact')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "li",
+        "type": null,
+        "role": "menuitem",
+        "accessibleName": "Sign in",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('menuitem', { name: \"Sign in\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Sign in",
+        "testId": "nav-sign-in",
+        "affordance": "navigation",
+        "suggested": "getByTestId('nav-sign-in')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Select language",
+        "testId": "language-select",
+        "affordance": "control",
+        "suggested": "getByTestId('language-select')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-expanded": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Explore courses",
+        "testId": "course-promo-link",
+        "affordance": "navigation",
+        "suggested": "getByTestId('course-promo-link')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "role": "combobox",
+        "accessibleName": "sort",
+        "testId": "sort",
+        "affordance": "input",
+        "suggested": "getByTestId('sort')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": null,
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": [
+            "",
+            "name,asc",
+            "name,desc",
+            "price,desc",
+            "price,asc",
+            "co2_rating,asc",
+            "co2_rating,desc"
+          ]
+        },
+        "stateAttributes": {},
+        "formIndex": 0,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "role": "textbox",
+        "accessibleName": "Search",
+        "testId": "search-query",
+        "affordance": "input",
+        "suggested": "getByTestId('search-query')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": null,
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {},
+        "formIndex": 1,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "reset",
+        "role": "button",
+        "accessibleName": "X",
+        "testId": "search-reset",
+        "affordance": "control",
+        "suggested": "getByTestId('search-reset')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": 1,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "role": "button",
+        "accessibleName": "Search",
+        "testId": "search-submit",
+        "affordance": "submit",
+        "suggested": "getByTestId('search-submit')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": 1,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB0426G1VC3AGN9DX0CEP",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB0426G1VC3AGN9DX0CEP')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB0426G1VC3AGN9DX0CEP",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BB",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BB')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BB",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BC",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BC')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BC",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BD",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BD')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BD",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BE",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BE')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BE",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BF",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BF')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BF",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BG",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BG')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BG",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BH",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BH')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BH",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB0426G1VC3AGN9DX0CEQ",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB0426G1VC3AGN9DX0CEQ')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB0426G1VC3AGN9DX0CEQ",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BJ",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BJ')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BJ",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BK",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BK')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BK",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BM",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BM')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BM",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BN",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BN')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BN",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB0426G1VC3AGN9DX0CER",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB0426G1VC3AGN9DX0CER')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB0426G1VC3AGN9DX0CER",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BP",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BP')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BP",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BQ",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BQ')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BQ",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BR",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BR')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BR",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BS",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BS')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BS",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01M9JXB04Q55Y00YY4DW3XY1BT",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01M9JXB04Q55Y00YY4DW3XY1BT')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXB04Q55Y00YY4DW3XY1BT",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jyrxavje5dcqq1bteba7yf",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jyrxavje5dcqq1bteba7yf')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyrxavje5dcqq1bteba7yf",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jyryxvh14d8esejnpb4276",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jyryxvh14d8esejnpb4276')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyryxvh14d8esejnpb4276",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jys2ejdxmwrr0cpmmg0ctc",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jys2ejdxmwrr0cpmmg0ctc')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jys2ejdxmwrr0cpmmg0ctc",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jys6scnec3w1czm9zyjhvb",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jys6scnec3w1czm9zyjhvb')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jys6scnec3w1czm9zyjhvb",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jys7shhet85v03emzrtq20",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jys7shhet85v03emzrtq20')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jys7shhet85v03emzrtq20",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jysa617rfpn0zxhkaneg5d",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jysa617rfpn0zxhkaneg5d')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jysa617rfpn0zxhkaneg5d",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jysfxjrvv2nx130v8zpd2n",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jysfxjrvv2nx130v8zpd2n')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jysfxjrvv2nx130v8zpd2n",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jyskz76mvhyc2ycbfyxqxb",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jyskz76mvhyc2ycbfyxqxb')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyskz76mvhyc2ycbfyxqxb",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jystvbsb5w3ksb3f1vq7aa",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jystvbsb5w3ksb3f1vq7aa')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jystvbsb5w3ksb3f1vq7aa",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jysvbtyz3pjhx6m598wkc1",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jysvbtyz3pjhx6m598wkc1')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jysvbtyz3pjhx6m598wkc1",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jyt3509nhtareny6gq4c10",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jyt3509nhtareny6gq4c10')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyt3509nhtareny6gq4c10",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jyt4gp0js9adav7nrshwvt",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jyt4gp0js9adav7nrshwvt')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyt4gp0js9adav7nrshwvt",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jyta6qexbtyaw0j65j4gj9",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jyta6qexbtyaw0j65j4gj9')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyta6qexbtyaw0j65j4gj9",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "category-01m9jytcsfg793s5da4b379a0t",
+        "affordance": "toggle",
+        "suggested": "getByTestId('category-01m9jytcsfg793s5da4b379a0t')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "category_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jytcsfg793s5da4b379a0t",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01M9JXAZQKWHCKVCRAQQ668FN6",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01M9JXAZQKWHCKVCRAQQ668FN6')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXAZQKWHCKVCRAQQ668FN6",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01M9JXAZQKWHCKVCRAQQ668FN7",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01M9JXAZQKWHCKVCRAQQ668FN7')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01M9JXAZQKWHCKVCRAQQ668FN7",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jyrwwr6qesasjr6wdftdfz",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jyrwwr6qesasjr6wdftdfz')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyrwwr6qesasjr6wdftdfz",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jyryhnjqrd9vkpz9znt1xz",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jyryhnjqrd9vkpz9znt1xz')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyryhnjqrd9vkpz9znt1xz",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jys22c81pxjgpk99qm0h8p",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jys22c81pxjgpk99qm0h8p')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jys22c81pxjgpk99qm0h8p",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jys6d2p5m327rgfcxzwrj4",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jys6d2p5m327rgfcxzwrj4')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jys6d2p5m327rgfcxzwrj4",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jys7dbvq27gm7nwdjpzr6j",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jys7dbvq27gm7nwdjpzr6j')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jys7dbvq27gm7nwdjpzr6j",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jys9t1wfvg2gjmknw2assx",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jys9t1wfvg2gjmknw2assx')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jys9t1wfvg2gjmknw2assx",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jysf5a8f28vb5njqn9apa1",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jysf5a8f28vb5njqn9apa1')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jysf5a8f28vb5njqn9apa1",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jyskj01b7zy8sb0vwsp0ak",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jyskj01b7zy8sb0vwsp0ak')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyskj01b7zy8sb0vwsp0ak",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jystdjthyj63q1w9053kqk",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jystdjthyj63q1w9053kqk')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jystdjthyj63q1w9053kqk",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jystyrj9eb3qmmphs13mjk",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jystyrj9eb3qmmphs13mjk')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jystyrj9eb3qmmphs13mjk",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jyt2m7ssq9qf104r5qbjrz",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jyt2m7ssq9qf104r5qbjrz')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyt2m7ssq9qf104r5qbjrz",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jyt43mg9tvhkhynmxy7ps6",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jyt43mg9tvhkhynmxy7ps6')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyt43mg9tvhkhynmxy7ps6",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jyt9t9edwq2y3dny04p8vt",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jyt9t9edwq2y3dny04p8vt')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jyt9t9edwq2y3dny04p8vt",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "brand-01m9jytcc4h7xd3wxzhb4m9c3d",
+        "affordance": "toggle",
+        "suggested": "getByTestId('brand-01m9jytcc4h7xd3wxzhb4m9c3d')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "brand_id",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "01m9jytcc4h7xd3wxzhb4m9c3d",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "role": "checkbox",
+        "accessibleName": null,
+        "testId": "eco-friendly-filter",
+        "affordance": "toggle",
+        "suggested": "getByTestId('eco-friendly-filter')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": {
+          "name": "eco_friendly",
+          "required": false,
+          "disabled": false,
+          "readOnly": false,
+          "value": "on",
+          "min": null,
+          "max": null,
+          "step": null,
+          "pattern": null,
+          "maxLength": null,
+          "options": []
+        },
+        "stateAttributes": {
+          "checked": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Combination Pliers A B C D E Out of stock $14.15",
+        "testId": "product-01M9JXB06ADAE59F7Z8QK75TED",
+        "affordance": "navigation",
+        "suggested": "getByTestId('product-01M9JXB06ADAE59F7Z8QK75TED')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Compare",
+        "testId": "compare-btn",
+        "affordance": "control",
+        "suggested": "getByTestId('compare-btn')",
+        "unique": false,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-pressed": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Pliers A B C D E $12.01",
+        "testId": "product-01M9JXB06E7RCCYE3R9N5NQ65M",
+        "affordance": "navigation",
+        "suggested": "getByTestId('product-01M9JXB06E7RCCYE3R9N5NQ65M')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Compare",
+        "testId": "compare-btn",
+        "affordance": "control",
+        "suggested": "getByTestId('compare-btn')",
+        "unique": false,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-pressed": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Bolt Cutters A B C D E $48.41",
+        "testId": "product-01M9JXB06VNXRJ5C31ZJ3JBD7Y",
+        "affordance": "navigation",
+        "suggested": "getByTestId('product-01M9JXB06VNXRJ5C31ZJ3JBD7Y')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Compare",
+        "testId": "compare-btn",
+        "affordance": "control",
+        "suggested": "getByTestId('compare-btn')",
+        "unique": false,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-pressed": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Long Nose Pliers A B C D E Out of stock $14.24",
+        "testId": "product-01M9JXB0759BZ754APKZDK2NWR",
+        "affordance": "navigation",
+        "suggested": "getByTestId('product-01M9JXB0759BZ754APKZDK2NWR')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Compare",
+        "testId": "compare-btn",
+        "affordance": "control",
+        "suggested": "getByTestId('compare-btn')",
+        "unique": false,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-pressed": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Slip Joint Pliers A B C D E $9.17",
+        "testId": "product-01M9JXB078A5937EQ7P77RDWH6",
+        "affordance": "navigation",
+        "suggested": "getByTestId('product-01M9JXB078A5937EQ7P77RDWH6')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Compare",
+        "testId": "compare-btn",
+        "affordance": "control",
+        "suggested": "getByTestId('compare-btn')",
+        "unique": false,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-pressed": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Claw Hammer with Shock Reduction Grip A B C D E $13.41",
+        "testId": "product-01M9JXB07BJ02S5D96EJ42FFW4",
+        "affordance": "navigation",
+        "suggested": "getByTestId('product-01M9JXB07BJ02S5D96EJ42FFW4')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Compare",
+        "testId": "compare-btn",
+        "affordance": "control",
+        "suggested": "getByTestId('compare-btn')",
+        "unique": false,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-pressed": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Hammer A B C D E $12.58",
+        "testId": "product-01M9JXB07CP09WZ9BBQ6QFW1XX",
+        "affordance": "navigation",
+        "suggested": "getByTestId('product-01M9JXB07CP09WZ9BBQ6QFW1XX')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Compare",
+        "testId": "compare-btn",
+        "affordance": "control",
+        "suggested": "getByTestId('compare-btn')",
+        "unique": false,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-pressed": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Claw Hammer A B C D E $11.48",
+        "testId": "product-01M9JXB07FSZAZDFNEJVNCQF6Z",
+        "affordance": "navigation",
+        "suggested": "getByTestId('product-01M9JXB07FSZAZDFNEJVNCQF6Z')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Compare",
+        "testId": "compare-btn",
+        "affordance": "control",
+        "suggested": "getByTestId('compare-btn')",
+        "unique": false,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-pressed": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Thor Hammer A B C D E $11.14",
+        "testId": "product-01M9JXB07JFF302YEAT2XKFBF3",
+        "affordance": "navigation",
+        "suggested": "getByTestId('product-01M9JXB07JFF302YEAT2XKFBF3')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Compare",
+        "testId": "compare-btn",
+        "affordance": "control",
+        "suggested": "getByTestId('compare-btn')",
+        "unique": false,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {
+          "aria-pressed": "false"
+        },
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Previous",
+        "testId": "pagination-prev",
+        "affordance": "control",
+        "suggested": "getByTestId('pagination-prev')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": "covered by <li>"
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Page-1",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('button', { name: \"Page-1\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Page-2",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('button', { name: \"Page-2\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Page-3",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('button', { name: \"Page-3\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Page-4",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('button', { name: \"Page-4\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Page-5",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('button', { name: \"Page-5\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Page-6",
+        "testId": null,
+        "affordance": "control",
+        "suggested": "getByRole('button', { name: \"Page-6\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Next",
+        "testId": "pagination-next",
+        "affordance": "control",
+        "suggested": "getByTestId('pagination-next')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Learn Test Automation Hands-on courses for Playwright, Robot Framework, APIs and",
+        "testId": "footer-learn-courses",
+        "affordance": "navigation",
+        "suggested": "getByTestId('footer-learn-courses')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "API Spector Open-source API testing, mocking and contract testing",
+        "testId": "footer-learn-spector",
+        "affordance": "navigation",
+        "suggested": "getByTestId('footer-learn-spector')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "GitHub Source code, issues and contributions",
+        "testId": "footer-learn-github",
+        "affordance": "navigation",
+        "suggested": "getByTestId('footer-learn-github')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Privacy Policy",
+        "testId": null,
+        "affordance": "navigation",
+        "suggested": "getByRole('link', { name: \"Privacy Policy\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Barn Images",
+        "testId": null,
+        "affordance": "navigation",
+        "suggested": "getByRole('link', { name: \"Barn Images\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "role": "link",
+        "accessibleName": "Unsplash",
+        "testId": null,
+        "affordance": "navigation",
+        "suggested": "getByRole('link', { name: \"Unsplash\" })",
+        "unique": true,
+        "stability": "text-dependent",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "role": "button",
+        "accessibleName": "Open chat",
+        "testId": "chat-toggle",
+        "affordance": "toggle",
+        "suggested": "getByTestId('chat-toggle')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "role": "button",
+        "accessibleName": "Show live shop activity",
+        "testId": "live-activity-toggle",
+        "affordance": "toggle",
+        "suggested": "getByTestId('live-activity-toggle')",
+        "unique": true,
+        "stability": "stable",
+        "constraints": null,
+        "stateAttributes": {},
+        "formIndex": null,
+        "blocker": null
+      }
+    ],
+    "insideFrames": [],
+    "aria": {
+      "widgetsMissedBySelectors": [
+        {
+          "role": "menubar",
+          "name": "Main menu",
+          "locator": "getByRole('menubar', { name: \"Main menu\" })"
+        },
+        {
+          "role": "separator",
+          "name": null,
+          "locator": "getByRole('separator')"
+        },
+        {
+          "role": "separator",
+          "name": null,
+          "locator": "getByRole('separator')"
+        },
+        {
+          "role": "option",
+          "name": null,
+          "locator": "getByRole('option')"
+        },
+        {
+          "role": "option",
+          "name": "Name (A - Z)",
+          "locator": "getByRole('option', { name: \"Name (A - Z)\" })"
+        },
+        {
+          "role": "option",
+          "name": "Name (Z - A)",
+          "locator": "getByRole('option', { name: \"Name (Z - A)\" })"
+        },
+        {
+          "role": "option",
+          "name": "Price (High - Low)",
+          "locator": "getByRole('option', { name: \"Price (High - Low)\" })"
+        },
+        {
+          "role": "option",
+          "name": "Price (Low - High)",
+          "locator": "getByRole('option', { name: \"Price (Low - High)\" })"
+        },
+        {
+          "role": "option",
+          "name": "CO₂ Rating (A - E)",
+          "locator": "getByRole('option', { name: \"CO₂ Rating (A - E)\" })"
+        },
+        {
+          "role": "option",
+          "name": "CO₂ Rating (E - A)",
+          "locator": "getByRole('option', { name: \"CO₂ Rating (E - A)\" })"
+        },
+        {
+          "role": "separator",
+          "name": null,
+          "locator": "getByRole('separator')"
+        },
+        {
+          "role": "slider",
+          "name": "ngx-slider",
+          "locator": "getByRole('slider', { name: \"ngx-slider\" })"
+        },
+        {
+          "role": "slider",
+          "name": "ngx-slider-max",
+          "locator": "getByRole('slider', { name: \"ngx-slider-max\" })"
+        },
+        {
+          "role": "separator",
+          "name": null,
+          "locator": "getByRole('separator')"
+        },
+        {
+          "role": "separator",
+          "name": null,
+          "locator": "getByRole('separator')"
+        },
+        {
+          "role": "checkbox",
+          "name": "Hand Tools",
+          "locator": "getByRole('checkbox', { name: \"Hand Tools\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Hammer",
+          "locator": "getByRole('checkbox', { name: \"Hammer\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Hand Saw",
+          "locator": "getByRole('checkbox', { name: \"Hand Saw\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Wrench",
+          "locator": "getByRole('checkbox', { name: \"Wrench\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Screwdriver",
+          "locator": "getByRole('checkbox', { name: \"Screwdriver\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Pliers",
+          "locator": "getByRole('checkbox', { name: \"Pliers\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Chisels",
+          "locator": "getByRole('checkbox', { name: \"Chisels\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Measures",
+          "locator": "getByRole('checkbox', { name: \"Measures\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Power Tools",
+          "locator": "getByRole('checkbox', { name: \"Power Tools\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Grinder",
+          "locator": "getByRole('checkbox', { name: \"Grinder\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Sander",
+          "locator": "getByRole('checkbox', { name: \"Sander\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Saw",
+          "locator": "getByRole('checkbox', { name: \"Saw\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Drill",
+          "locator": "getByRole('checkbox', { name: \"Drill\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Other",
+          "locator": "getByRole('checkbox', { name: \"Other\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Tool Belts",
+          "locator": "getByRole('checkbox', { name: \"Tool Belts\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Storage Solutions",
+          "locator": "getByRole('checkbox', { name: \"Storage Solutions\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Workbench",
+          "locator": "getByRole('checkbox', { name: \"Workbench\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Safety Gear",
+          "locator": "getByRole('checkbox', { name: \"Safety Gear\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Fasteners",
+          "locator": "getByRole('checkbox', { name: \"Fasteners\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qavpfjhjiqqb Sports",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qavpfjhjiqqb Sports\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qawjksedyiup Baby",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qawjksedyiup Baby\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qajuezxdrhhx Kids",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qajuezxdrhhx Kids\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qamlucutrmue Outdoors",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qamlucutrmue Outdoors\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qayuvtekzfrx Movies",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qayuvtekzfrx Movies\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qabnozcpbina Clothing",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qabnozcpbina Clothing\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qaorsrssgqzk Kids",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qaorsrssgqzk Kids\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qaehkyobiumn Music",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qaehkyobiumn Music\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qasegoyqngdp Industrial",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qasegoyqngdp Industrial\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qaintzazdqxe Tools",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qaintzazdqxe Tools\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qafqstmquvas Garden",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qafqstmquvas Garden\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qaethtlicsfe Garden",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qaethtlicsfe Garden\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qauxsejcxxyj Kids",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qauxsejcxxyj Kids\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qakbtlewyzes Tools",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qakbtlewyzes Tools\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "ForgeFlex Tools",
+          "locator": "getByRole('checkbox', { name: \"ForgeFlex Tools\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "MightyCraft Hardware",
+          "locator": "getByRole('checkbox', { name: \"MightyCraft Hardware\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qaslceoiqkrz Maggio LLC",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qaslceoiqkrz Maggio LLC\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qaimnmaksgfh Schmeler - Zulauf",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qaimnmaksgfh Schmeler - Zulauf\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qajpwggrgfnq Vandervort Inc",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qajpwggrgfnq Vandervort Inc\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qardyxmbelhm VonRueden - Welch",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qardyxmbelhm VonRueden - Welch\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qabtvfbgcaku Maggio - Hackett",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qabtvfbgcaku Maggio - Hackett\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qavouqyprpxg Collins, Sawayn and Block",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qavouqyprpxg Collins, Sawayn and Block\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qalvqrfsacfm Beer, Donnelly and Sporer",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qalvqrfsacfm Beer, Donnelly and Sporer\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qalatumvawyw Pfannerstill-Hartmann and Sons",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qalatumvawyw Pfannerstill-Hartmann and Sons\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qalbxosrcqzv Kassulke - Parisian-Hamill",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qalbxosrcqzv Kassulke - Parisian-Hamill\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qayrislxfxla Pagac - Spencer",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qayrislxfxla Pagac - Spencer\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qawcngzrdcpp McDermott Group",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qawcngzrdcpp McDermott Group\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qapdeozofxru McClure, Goodwin and Ruecker",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qapdeozofxru McClure, Goodwin and Ruecker\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qaeulvrkrcrg Rolfson - Hermann",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qaeulvrkrcrg Rolfson - Hermann\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "qa-rmxj74xdu qafsnisqsdiy Corkery Inc",
+          "locator": "getByRole('checkbox', { name: \"qa-rmxj74xdu qafsnisqsdiy Corkery Inc\" })"
+        },
+        {
+          "role": "checkbox",
+          "name": "Show only eco-friendly products",
+          "locator": "getByRole('checkbox', { name: \"Show only eco-friendly products\" })"
+        },
+        {
+          "role": "link",
+          "name": "Combination Pliers Compare Combination Pliers CO₂: A B C D E Out of stock $14.15",
+          "locator": "getByRole('link', { name: \"Combination Pliers Compare Combination Pliers CO₂: A B C D E Out of stock $14.15\" })"
+        },
+        {
+          "role": "link",
+          "name": "Pliers Compare Pliers CO₂: A B C D E $12.01",
+          "locator": "getByRole('link', { name: \"Pliers Compare Pliers CO₂: A B C D E $12.01\" })"
+        },
+        {
+          "role": "link",
+          "name": "Bolt Cutters Compare Bolt Cutters CO₂: A B C D E $48.41",
+          "locator": "getByRole('link', { name: \"Bolt Cutters Compare Bolt Cutters CO₂: A B C D E $48.41\" })"
+        },
+        {
+          "role": "link",
+          "name": "Long Nose Pliers Compare Long Nose Pliers CO₂: A B C D E Out of stock $14.24",
+          "locator": "getByRole('link', { name: \"Long Nose Pliers Compare Long Nose Pliers CO₂: A B C D E Out of stock $14.24\" })"
+        },
+        {
+          "role": "link",
+          "name": "Slip Joint Pliers Compare Slip Joint Pliers CO₂: A B C D E $9.17",
+          "locator": "getByRole('link', { name: \"Slip Joint Pliers Compare Slip Joint Pliers CO₂: A B C D E $9.17\" })"
+        },
+        {
+          "role": "link",
+          "name": "Claw Hammer with Shock Reduction Grip Compare Claw Hammer with Shock Reduction Grip CO₂: A B C D E $13.41",
+          "locator": "getByRole('link', { name: \"Claw Hammer with Shock Reduction Grip Compare Claw Hammer with Shock Reduction Grip CO₂: A B C D E $13.41\" })"
+        },
+        {
+          "role": "link",
+          "name": "Hammer Compare Hammer CO₂: A B C D E $12.58",
+          "locator": "getByRole('link', { name: \"Hammer Compare Hammer CO₂: A B C D E $12.58\" })"
+        },
+        {
+          "role": "link",
+          "name": "Claw Hammer Compare Claw Hammer CO₂: A B C D E $11.48",
+          "locator": "getByRole('link', { name: \"Claw Hammer Compare Claw Hammer CO₂: A B C D E $11.48\" })"
+        },
+        {
+          "role": "link",
+          "name": "Thor Hammer Compare Thor Hammer CO₂: A B C D E $11.14",
+          "locator": "getByRole('link', { name: \"Thor Hammer Compare Thor Hammer CO₂: A B C D E $11.14\" })"
+        },
+        {
+          "role": "link",
+          "name": "Learn Test Automation Hands-on courses for Playwright, Robot Framework, APIs and more",
+          "locator": "getByRole('link', { name: \"Learn Test Automation Hands-on courses for Playwright, Robot Framework, APIs and more\" })"
+        }
+      ],
+      "announcing": [],
+      "unreadable": 0
+    },
+    "endpoints": [
+      {
+        "method": "GET",
+        "path": "/assets/i18n/en.json",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/cdn-cgi/challenge-platform/h/b/jsd/oneshot/9bc446e81c12/0.13905759629501413:1797003037:YTqb-J0iHCn352lGs5yOSynTrPrz9TUXe-nu3zI9WzE/a6860a2c5a67a887",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/users/me",
+        "status": 401
+      },
+      {
+        "method": "GET",
+        "path": "/brands",
+        "status": 200
+      },
+      {
+        "method": "QUERY",
+        "path": "/products",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/product-specs/names",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/categories/tree",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/users/me",
+        "status": 401
+      }
+    ],
+    "testability": [
+      {
+        "severity": "medium",
+        "kind": "unscanned-frame",
+        "audience": [
+          "recon"
+        ],
+        "element": "<iframe src=\"(no src)\">",
+        "problem": "The inventory above stops at this frame: no selector was harvested inside it, and nothing was interacted with. What the browser reports as operable in there is listed separately under INSIDE THE FRAMES.",
+        "suggestion": "Reach it with frameLocator() — the frames section gives one per control. A selector inside a frame has no healable path yet, so treat those locators as text-dependent."
+      },
+      {
+        "severity": "high",
+        "kind": "ambiguous",
+        "audience": [
+          "automation"
+        ],
+        "element": "<button> \"Compare\"",
+        "problem": "More than one element matches getByTestId('compare-btn'). A test using it fails on strict-mode violation, not on the behaviour it meant to check.",
+        "suggestion": "Disambiguate by scoping to a container, or give this one a distinguishing name."
+      },
+      {
+        "severity": "high",
+        "kind": "ambiguous",
+        "audience": [
+          "automation"
+        ],
+        "element": "<button> \"Compare\"",
+        "problem": "More than one element matches getByTestId('compare-btn'). A test using it fails on strict-mode violation, not on the behaviour it meant to check.",
+        "suggestion": "Disambiguate by scoping to a container, or give this one a distinguishing name."
+      },
+      {
+        "severity": "high",
+        "kind": "ambiguous",
+        "audience": [
+          "automation"
+        ],
+        "element": "<button> \"Compare\"",
+        "problem": "More than one element matches getByTestId('compare-btn'). A test using it fails on strict-mode violation, not on the behaviour it meant to check.",
+        "suggestion": "Disambiguate by scoping to a container, or give this one a distinguishing name."
+      },
+      {
+        "severity": "high",
+        "kind": "ambiguous",
+        "audience": [
+          "automation"
+        ],
+        "element": "<button> \"Compare\"",
+        "problem": "More than one element matches getByTestId('compare-btn'). A test using it fails on strict-mode violation, not on the behaviour it meant to check.",
+        "suggestion": "Disambiguate by scoping to a container, or give this one a distinguishing name."
+      },
+      {
+        "severity": "high",
+        "kind": "ambiguous",
+        "audience": [
+          "automation"
+        ],
+        "element": "<button> \"Compare\"",
+        "problem": "More than one element matches getByTestId('compare-btn'). A test using it fails on strict-mode violation, not on the behaviour it meant to check.",
+        "suggestion": "Disambiguate by scoping to a container, or give this one a distinguishing name."
+      },
+      {
+        "severity": "high",
+        "kind": "ambiguous",
+        "audience": [
+          "automation"
+        ],
+        "element": "<button> \"Compare\"",
+        "problem": "More than one element matches getByTestId('compare-btn'). A test using it fails on strict-mode violation, not on the behaviour it meant to check.",
+        "suggestion": "Disambiguate by scoping to a container, or give this one a distinguishing name."
+      },
+      {
+        "severity": "high",
+        "kind": "ambiguous",
+        "audience": [
+          "automation"
+        ],
+        "element": "<button> \"Compare\"",
+        "problem": "More than one element matches getByTestId('compare-btn'). A test using it fails on strict-mode violation, not on the behaviour it meant to check.",
+        "suggestion": "Disambiguate by scoping to a container, or give this one a distinguishing name."
+      },
+      {
+        "severity": "high",
+        "kind": "ambiguous",
+        "audience": [
+          "automation"
+        ],
+        "element": "<button> \"Compare\"",
+        "problem": "More than one element matches getByTestId('compare-btn'). A test using it fails on strict-mode violation, not on the behaviour it meant to check.",
+        "suggestion": "Disambiguate by scoping to a container, or give this one a distinguishing name."
+      },
+      {
+        "severity": "high",
+        "kind": "ambiguous",
+        "audience": [
+          "automation"
+        ],
+        "element": "<button> \"Compare\"",
+        "problem": "More than one element matches getByTestId('compare-btn'). A test using it fails on strict-mode violation, not on the behaviour it meant to check.",
+        "suggestion": "Disambiguate by scoping to a container, or give this one a distinguishing name."
+      },
+      {
+        "severity": "high",
+        "kind": "unreachable",
+        "audience": [
+          "product",
+          "automation"
+        ],
+        "element": "<button type=button> \"Previous\"",
+        "problem": "Addressable but not actionable: covered by <li>. A click resolves to something else, so the test fails somewhere far from the cause.",
+        "suggestion": "Dismiss or scope out the overlay, scroll it into view first, or fix the stacking so the control receives its own clicks."
+      },
+      {
+        "severity": "medium",
+        "kind": "no-observable-state",
+        "audience": [
+          "product",
+          "automation"
+        ],
+        "element": "<button> \"Open chat\"",
+        "problem": "This control changes state but exposes none: no aria-pressed, aria-expanded, aria-checked or equivalent. You can act on it and cannot assert the result.",
+        "suggestion": "Expose the state with the matching ARIA attribute, so the outcome is observable rather than inferred from styling."
+      },
+      {
+        "severity": "medium",
+        "kind": "no-observable-state",
+        "audience": [
+          "product",
+          "automation"
+        ],
+        "element": "<button type=button> \"Show live shop activity\"",
+        "problem": "This control changes state but exposes none: no aria-pressed, aria-expanded, aria-checked or equivalent. You can act on it and cannot assert the result.",
+        "suggestion": "Expose the state with the matching ARIA attribute, so the outcome is observable rather than inferred from styling."
+      }
+    ]
+  },
+  "dictionary": [
+    {
+      "method": "GET",
+      "template": "/assets/i18n/en.json",
+      "examples": [
+        "/assets/i18n/en.json"
+      ],
+      "statuses": [
+        200
+      ],
+      "calls": 1,
+      "request": [],
+      "response": []
+    },
+    {
+      "method": "GET",
+      "template": "/brands",
+      "examples": [
+        "/brands"
+      ],
+      "statuses": [
+        200
+      ],
+      "calls": 1,
+      "request": [],
+      "response": [
+        {
+          "path": "[]",
+          "types": [
+            "object"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": null,
+          "seen": 5
+        },
+        {
+          "path": "[].id",
+          "types": [
+            "string"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": "01M9JXAZQKWHCKVCRAQQ668FN6",
+          "seen": 5
+        },
+        {
+          "path": "[].name",
+          "types": [
+            "string"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": "ForgeFlex Tools",
+          "seen": 5
+        },
+        {
+          "path": "[].slug",
+          "types": [
+            "string"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": "forgeflex-tools",
+          "seen": 5
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "template": "/categories/tree",
+      "examples": [
+        "/categories/tree"
+      ],
+      "statuses": [
+        200
+      ],
+      "calls": 1,
+      "request": [],
+      "response": []
+    },
+    {
+      "method": "POST",
+      "template": "/cdn-cgi/challenge-platform/h/b/jsd/oneshot/9bc446e81c12/0.13905759629501413:1797003037:YTqb-J0iHCn352lGs5yOSynTrPrz9TUXe-nu3zI9WzE/{hash}",
+      "examples": [
+        "/cdn-cgi/challenge-platform/h/b/jsd/oneshot/9bc446e81c12/0.13905759629501413:1797003037:YTqb-J0iHCn352lGs5yOSynTrPrz9TUXe-nu3zI9WzE/a6860a2c5a67a887"
+      ],
+      "statuses": [
+        200
+      ],
+      "calls": 1,
+      "request": [],
+      "response": []
+    },
+    {
+      "method": "GET",
+      "template": "/product-specs/names",
+      "examples": [
+        "/product-specs/names"
+      ],
+      "statuses": [
+        200
+      ],
+      "calls": 1,
+      "request": [],
+      "response": [
+        {
+          "path": "[]",
+          "types": [
+            "object"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": null,
+          "seen": 5
+        },
+        {
+          "path": "[].name",
+          "types": [
+            "string"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": "Adjustable",
+          "seen": 5
+        },
+        {
+          "path": "[].unit",
+          "types": [
+            "null",
+            "string"
+          ],
+          "nullable": true,
+          "optional": false,
+          "sample": "Ah",
+          "seen": 5
+        },
+        {
+          "path": "[].values",
+          "types": [
+            "array"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": null,
+          "seen": 5
+        },
+        {
+          "path": "[].values[]",
+          "types": [
+            "string"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": "Yes",
+          "seen": 8
+        }
+      ]
+    },
+    {
+      "method": "QUERY",
+      "template": "/products",
+      "examples": [
+        "/products"
+      ],
+      "statuses": [
+        200
+      ],
+      "calls": 1,
+      "request": [
+        {
+          "path": "between",
+          "types": [
+            "string"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": "price,1,100",
+          "seen": 1
+        },
+        {
+          "path": "is_rental",
+          "types": [
+            "string"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": "false",
+          "seen": 1
+        },
+        {
+          "path": "page",
+          "types": [
+            "string"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": "1",
+          "seen": 1
+        }
+      ],
+      "response": []
+    },
+    {
+      "method": "GET",
+      "template": "/users/me",
+      "examples": [
+        "/users/me"
+      ],
+      "statuses": [
+        401
+      ],
+      "calls": 2,
+      "request": [],
+      "response": [
+        {
+          "path": "message",
+          "types": [
+            "string"
+          ],
+          "nullable": false,
+          "optional": false,
+          "sample": "Unauthorized",
+          "seen": 2
+        }
+      ]
+    }
+  ]
+}

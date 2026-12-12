@@ -233,6 +233,10 @@ test.describe('what a mistake costs at each subject, pinned', () => {
     bugeater: { test: 'shared' },
     webtestingcourse: { test: 'shared' },
     fakerestapi: { test: 'shared' },
+    // Registered 2026-12-11. `test` because the site invites people to break it; `shared`
+    // rather than `disposable` because it is one deployment many strangers use at once —
+    // so its catalogue and any cart total are collections other people mutate mid-spec.
+    practicesoftwaretesting: { test: 'shared' },
   };
 
   test('should declare the care level this file records, for every subject', () => {

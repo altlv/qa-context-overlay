@@ -279,8 +279,20 @@ test.describe('after a failed gate', () => {
     report: REPORT,
     changed: ['apps/todo-fixture/tests/add.ui.spec.ts'],
     steps: [
-      { name: 'assert-quality', passed: true, output: [] },
-      { name: 'changed specs pass', passed: false, output: ['1 failed'] },
+      {
+        name: 'assert-quality',
+        passed: true,
+        output: [],
+        command: 'node assert-quality',
+        exitCode: 0,
+      },
+      {
+        name: 'changed specs pass',
+        passed: false,
+        output: ['1 failed'],
+        command: 'node playwright',
+        exitCode: 1,
+      },
     ],
     problems: [],
     notRun: [],
@@ -314,7 +326,9 @@ test.describe('after a failed gate', () => {
 
   test('should hand off nothing when the gate passed', () => {
     const passing = record({
-      steps: [{ name: 'changed specs pass', passed: true, output: [] }],
+      steps: [
+        { name: 'changed specs pass', passed: true, output: [], command: 'node pw', exitCode: 0 },
+      ],
     });
     expect(gatePassed(passing)).toBe(true);
     expect(investigationCommand(passing, `${RUN_DIR}/gate.json`)).toBeNull();
