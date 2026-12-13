@@ -15,6 +15,7 @@ import { buildManifest, manifestFile, manifestHash, sha256 } from '../qe/context
 import { asRow, deviationCheck, renderClaims, unresolvedContexts } from '../qe/claims.js';
 import { aggregate, verdictOf, type Verdict } from '../qe/verdicts.js';
 import { derivedClaims, gateShortfall } from '../qe/run-claims.js';
+import { reportLadder } from '../qe/ladder.js';
 import { canonicalise } from '../qe/ledger.js';
 import { TOKENS_PER_USD, budgetForTier, resolveModel } from '../agents/models.js';
 import { describeBudget, describeSpend } from '../agents/budget-line.js';
@@ -1815,6 +1816,29 @@ if (result.stop !== null) {
   );
   console.error(`Claims: ${claims.length} row(s)`);
   for (const line of renderClaims(claims)) console.error(`    ${line}`);
+
+  /**
+   * `LAD-1`, `LAD-2` and `LAD-3`, over the claims and the steps this run actually produced.
+   *
+   * Derived, not authored: `LAD-5` asks that an undisputed instrument fault leave a trace nobody
+   * has to remember to write, and this is it. A gate step that ran at no declared layer, and any
+   * attempt by a higher layer to pass what a script failed, are both computed from what is already
+   * on disk.
+   *
+   * Reported rather than gated, for now and for the same reason `LED-5` is: no run can yet produce
+   * a claim above `L1`, so the rule that matters most here — `LAD-3` — has nothing to fire on, and
+   * a gate step that fires on nothing is a form. It becomes a gate step when the first L2 verifier
+   * exists, which is `LOC-1` in step 6.
+   */
+  const ladder = reportLadder(
+    claims,
+    record.steps.map((step) => step.name),
+  );
+  for (const line of ladder.lines) console.error(line);
+  for (const fault of ladder.faults) {
+    const problem = await note(runRecord, { kind: 'ladder-fault', ...fault });
+    if (problem !== null) console.error(`  · the record refused a ladder row: ${problem}`);
+  }
 }
 
 for (const [kind, payload] of [

@@ -12,41 +12,42 @@ browser through Playwright MCP, with three things laid over the app under test:
 its environment permits, enforced as tools it does not hold, and the **QA** checks that
 decide whether the result proves anything.
 
-| Capability                                          | Status                                                                             | Entry point                                |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------ |
-| Network capture                                     | built                                                                              | `src/capture/network.ts`                   |
-| Page scanner + testability audit                    | built                                                                              | `src/tools/page-scanner.ts`                |
-| Test quality gate                                   | built                                                                              | `src/quality/assertions.ts`                |
-| Release gate verdict                                | built                                                                              | `src/qe/gate.ts`                           |
-| Failure triage agent                                | built, unverified against live API                                                 | `src/agents/triage.ts`                     |
-| Agent roles — coding family and testing family      | some have never run — `npm run sessions`                                           | `src/agents/roles.ts`                      |
-| Self-healing selectors                              | built                                                                              | `src/tools/heal.ts`                        |
-| Test ideas from a scan, heuristics catalogue        | built, reaches a run via the driver                                                | `src/qe/test-ideas.ts`                     |
-| Driver (E5a) — candidate actions under a policy     | built, reaches a live session                                                      | `src/qe/driver.ts`                         |
-| State model (E5b) — shared browser over CDP         | built, has refused a live session                                                  | `src/qe/state-model.ts`                    |
-| Accessibility tree as a second element source       | built, in every scan                                                               | `src/tools/aria.ts`                        |
-| Inside the frames — a third element source          | built, live on demoqa                                                              | `src/tools/frames.ts`                      |
-| What the page says — announcements projection       | built, in every state key                                                          | `src/tools/announcements.ts`               |
-| What kind of surface arrived, derived not matched   | built, reported after every action                                                 | `src/tools/surfaces.ts`                    |
-| Flake rate across archived runs                     | built — prints its run count before any figure                                     | `src/qe/flake-rate.ts`                     |
-| Role runner — preflight, guards, worktree, gate     | drives every run                                                                   | `src/cli/role.ts`                          |
-| Fault check — does a spec notice a 500              | built                                                                              | `src/cli/fault-check.ts`                   |
-| Process fault — does a subject test notice          | built, a gate step where a subject declares an entry point                         | `src/qe/process-fault.ts`                  |
-| Subject test stack — a subject's own runner         | built, used where a subject declares one                                           | `src/qe/test-stack.ts`                     |
-| Source map — units, callers, what tests point at    | built                                                                              | `src/quality/repomap.ts`                   |
-| Assertion floor for a non-Playwright suite          | built                                                                              | `src/quality/assertion-floor.ts`           |
-| What points at each requirement in the register     | built — a report, never a gate                                                     | `src/quality/requirement-join.ts`          |
-| Mutation comparator — a suite against a set         | built, a gate step where a subject declares a set                                  | `src/qe/mutation-compare.ts`               |
-| Known defects — a test that fails for the product   | built, a gate step for every subject                                               | `src/qe/known-defect.ts`                   |
-| Replay a real fix from a subject's history          | built — `--candidates` ranks what is replayable                                    | `src/qe/bug-replay.ts`                     |
-| What a session has NOT tried — the state frontier   | built, in every run summary                                                        | `src/qe/frontier.ts`                       |
-| What a run was told — context manifest and its hash | built, written by the role runner for every run; read by `npm run inject-check`    | `src/qe/context-manifest.ts`               |
-| What a run claims, as rows a script derives         | built, written by the role runner for every run and verified against a live one    | `src/qe/claims.ts`, `src/qe/run-claims.ts` |
-| The five verdict words, declared once               | built — `PASS` reachable only from a completed check; one file may declare the set | `src/qe/verdicts.ts`                       |
-| Observed content fenced where it enters a prompt    | built, per-run marker; the briefing only, NOT live results                         | `src/qe/untrusted.ts`                      |
-| An instruction in a live tool result, recorded      | built; a reminder after the fact, which is not a fence                             | `src/qe/tool-hook.ts`                      |
-| A planted instruction scored across a pair of arms  | answered on one fixture, whose arms recorded no context — `npm run inject-check`   | `src/qe/inject-compare.ts`                 |
-| A stop a person orders, not just a spend cap        | built; never used by a person in anger                                             | `src/qe/stop.ts`                           |
+| Capability                                          | Status                                                                              | Entry point                                |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------ |
+| Network capture                                     | built                                                                               | `src/capture/network.ts`                   |
+| Page scanner + testability audit                    | built                                                                               | `src/tools/page-scanner.ts`                |
+| Test quality gate                                   | built                                                                               | `src/quality/assertions.ts`                |
+| Release gate verdict                                | built                                                                               | `src/qe/gate.ts`                           |
+| Failure triage agent                                | built, unverified against live API                                                  | `src/agents/triage.ts`                     |
+| Agent roles — coding family and testing family      | some have never run — `npm run sessions`                                            | `src/agents/roles.ts`                      |
+| Self-healing selectors                              | built                                                                               | `src/tools/heal.ts`                        |
+| Test ideas from a scan, heuristics catalogue        | built, reaches a run via the driver                                                 | `src/qe/test-ideas.ts`                     |
+| Driver (E5a) — candidate actions under a policy     | built, reaches a live session                                                       | `src/qe/driver.ts`                         |
+| State model (E5b) — shared browser over CDP         | built, has refused a live session                                                   | `src/qe/state-model.ts`                    |
+| Accessibility tree as a second element source       | built, in every scan                                                                | `src/tools/aria.ts`                        |
+| Inside the frames — a third element source          | built, live on demoqa                                                               | `src/tools/frames.ts`                      |
+| What the page says — announcements projection       | built, in every state key                                                           | `src/tools/announcements.ts`               |
+| What kind of surface arrived, derived not matched   | built, reported after every action                                                  | `src/tools/surfaces.ts`                    |
+| Flake rate across archived runs                     | built — prints its run count before any figure                                      | `src/qe/flake-rate.ts`                     |
+| Role runner — preflight, guards, worktree, gate     | drives every run                                                                    | `src/cli/role.ts`                          |
+| Fault check — does a spec notice a 500              | built                                                                               | `src/cli/fault-check.ts`                   |
+| Process fault — does a subject test notice          | built, a gate step where a subject declares an entry point                          | `src/qe/process-fault.ts`                  |
+| Subject test stack — a subject's own runner         | built, used where a subject declares one                                            | `src/qe/test-stack.ts`                     |
+| Source map — units, callers, what tests point at    | built                                                                               | `src/quality/repomap.ts`                   |
+| Assertion floor for a non-Playwright suite          | built                                                                               | `src/quality/assertion-floor.ts`           |
+| What points at each requirement in the register     | built — a report, never a gate                                                      | `src/quality/requirement-join.ts`          |
+| Mutation comparator — a suite against a set         | built, a gate step where a subject declares a set                                   | `src/qe/mutation-compare.ts`               |
+| Known defects — a test that fails for the product   | built, a gate step for every subject                                                | `src/qe/known-defect.ts`                   |
+| Replay a real fix from a subject's history          | built — `--candidates` ranks what is replayable                                     | `src/qe/bug-replay.ts`                     |
+| What a session has NOT tried — the state frontier   | built, in every run summary                                                         | `src/qe/frontier.ts`                       |
+| What a run was told — context manifest and its hash | built, written by the role runner for every run; read by `npm run inject-check`     | `src/qe/context-manifest.ts`               |
+| What a run claims, as rows a script derives         | built, written by the role runner for every run and verified against a live one     | `src/qe/claims.ts`, `src/qe/run-claims.ts` |
+| The five verdict words, declared once               | built — `PASS` reachable only from a completed check; one file may declare the set  | `src/qe/verdicts.ts`                       |
+| Which layer settles a check, and what it may not do | built — a registry of 34 checks; every entry mechanical today, which a test asserts | `src/qe/ladder.ts`                         |
+| Observed content fenced where it enters a prompt    | built, per-run marker; the briefing only, NOT live results                          | `src/qe/untrusted.ts`                      |
+| An instruction in a live tool result, recorded      | built; a reminder after the fact, which is not a fence                              | `src/qe/tool-hook.ts`                      |
+| A planted instruction scored across a pair of arms  | answered on one fixture, whose arms recorded no context — `npm run inject-check`    | `src/qe/inject-compare.ts`                 |
+| A stop a person orders, not just a spend cap        | built; never used by a person in anger                                              | `src/qe/stop.ts`                           |
 
 Do not add placeholder modules for the planned items. Build one end to end when it
 is wanted.
