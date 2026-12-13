@@ -303,6 +303,15 @@ npm run precommit         # housekeeping before handing over a commit
   branch: "what am I about to push". `--anchors` runs nothing and answers whether every mutation
   still points at exactly one place — **210 checked in 1.0s**, against a stale anchor otherwise
   surfacing partway into a 35-minute sweep that rewrites source in place.
+- **A sweep that dies mid-mutation puts the file back on the next run.** It rewrites source in
+  place, so a failed restore used to leave the mutation live — on 2026-12-12 a transient
+  `UNKNOWN: unknown error, open` left the sign-in-wall detector disabled in a tree one command
+  from a push, with nothing announcing it. Three layers now: the restore write is retried, it
+  sits in a `finally`, and `artifacts/mutation-in-flight.json` records the original bytes
+  **before** the mutation is applied so the next invocation can recover from a hard kill. That
+  recovery runs ahead of everything else, because a live mutation makes `--anchors` report a
+  bad anchor and the baseline report that the suite is broken. It restores only a file that is
+  byte-for-byte the mutation the sweep wrote; anything else it refuses and names.
 - **A full sweep (`--all`) is 35-45 minutes and is not a pre-push step.** Measured 2026-11-30:
   191 mutations at a mean of 13.5s each plus a 65s baseline, with one rule costing 77s because
   only the browser-backed project can kill it. Four attempts to narrow it all landed within 5% of

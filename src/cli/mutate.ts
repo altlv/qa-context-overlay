@@ -1,6 +1,13 @@
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import {
+  IN_FLIGHT,
+  inFlightFor,
+  recoveryFor,
+  withRetries,
+  type InFlight,
+} from '../qe/mutation-restore.js';
 import { describeScope } from '../quality/mutation-scope.js';
 import {
   anchorFaults,
@@ -691,6 +698,41 @@ const MUTATIONS: Mutation[] = [
     replace: '      void problems;',
     source: 'LED-3 in docs/requirements.md',
     breaks: 'A malformed claim must be reported, since a short ledger reads as a quiet run',
+  },
+  {
+    file: 'src/qe/mutation-restore.ts',
+    find: '  if (now === inFlight.mutatedSha256) {',
+    replace: '  if (true) {',
+    source: 'Claude Opus 5, 2026-12-13 — the sweep that died mid-mutation',
+    breaks: 'A file changed since the crash must never be overwritten by the recovery',
+  },
+  {
+    file: 'src/qe/mutation-restore.ts',
+    find: '  if (now === inFlight.originalSha256) {',
+    replace: '  if (false) {',
+    source: 'Claude Opus 5, 2026-12-13 — the sweep that died mid-mutation',
+    breaks: 'A stale record over an already-restored file must not read as a crash',
+  },
+  {
+    file: 'src/qe/mutation-restore.ts',
+    find: '  if (current === null) {',
+    replace: '  if (false) {',
+    source: 'Claude Opus 5, 2026-12-13 — the sweep that died mid-mutation',
+    breaks: 'A file that cannot be read must be refused, not written over',
+  },
+  {
+    file: 'src/qe/mutation-restore.ts',
+    find: '      if (attemptNumber < tries) await sleep(delayMs * attemptNumber);',
+    replace: '      void attemptNumber;',
+    source: 'Claude Opus 5, 2026-12-13 — the restore write failed on a transient lock',
+    breaks: 'A retry that does not wait gives a transient lock no time to clear',
+  },
+  {
+    file: 'src/qe/mutation-restore.ts',
+    find: '  throw last;',
+    replace: '  return { value: undefined as T, attempts: tries };',
+    source: 'Claude Opus 5, 2026-12-13 — the sweep that died mid-mutation',
+    breaks: 'A restore that never succeeded must throw, not report success',
   },
   {
     file: 'src/qe/verdicts.ts',
@@ -2272,6 +2314,54 @@ A mutation score is not a coverage figure. ${MUTATIONS.length} rules over ` +
   console.log(describeProvenance(tallyProvenance(MUTATIONS.map((mutation) => mutation.source))));
 }
 
+/**
+ * Before anything else: did a previous sweep die mid-mutation.
+ *
+ * First, because every other thing this command does is wrong in the presence of a live mutation.
+ * `--anchors` reports the rule's `find` string as unresolvable, the baseline suite goes red and
+ * the sweep announces "the suite fails before any mutation", and a scoped run measures a tree
+ * nobody intended. All three happened on 2026-12-12, and the message a person actually saw blamed
+ * the suite.
+ *
+ * It restores only a file that is byte-for-byte the mutation a sweep wrote — `recoveryFor` says
+ * why — and refuses, loudly, for anything else.
+ */
+if (existsSync(IN_FLIGHT)) {
+  let record: InFlight | null = null;
+  try {
+    record = JSON.parse(readFileSync(IN_FLIGHT, 'utf8')) as InFlight;
+  } catch (error) {
+    console.error(
+      `${IN_FLIGHT} exists and is not readable JSON (${(error as Error).message}). A sweep wrote ` +
+        `it before mutating a file, so a file may still hold a mutation. Check \`git status\` ` +
+        `before running anything else.`,
+    );
+    process.exit(2);
+  }
+
+  let current: string | null = null;
+  try {
+    current = readFileSync(record!.file, 'utf8');
+  } catch {
+    current = null;
+  }
+
+  const recovery = recoveryFor(record!, current);
+  if (recovery.action === 'restore') {
+    writeFileSync(recovery.file, recovery.original, 'utf8');
+    console.error(
+      `Recovered: ${recovery.because}\n  put the original back and removed ${IN_FLIGHT}.`,
+    );
+    unlinkSync(IN_FLIGHT);
+  } else if (recovery.action === 'nothing-to-do') {
+    console.error(`${recovery.because} — removing ${IN_FLIGHT}.`);
+    unlinkSync(IN_FLIGHT);
+  } else {
+    console.error(`REFUSING: ${recovery.because}`);
+    process.exit(2);
+  }
+}
+
 if (process.argv.includes('--coverage')) {
   await reportCoverage();
   process.exit(0);
@@ -2534,14 +2624,97 @@ if (badAnchors.length > 0) {
  */
 const timings: [number, string][] = [];
 
+/**
+ * The file this process has mutated right now, for the signal handlers below.
+ *
+ * A module-level handle rather than a parameter because a signal arrives outside the loop: a
+ * handler cannot be passed the local `original` of whichever iteration was in flight.
+ */
+let inFlight: { file: string; original: string } | null = null;
+
+/**
+ * Put the file back when the process is asked to stop.
+ *
+ * **Synchronous on purpose.** Node does not wait for a promise inside a signal handler, so an
+ * `await writeFile` here is a restore that may never land — which is the same silent broken tree
+ * with better intentions. `writeFileSync` completes before `exit` runs.
+ *
+ * 130 and 143 are the conventional codes for SIGINT and SIGTERM: a sweep stopped by a person did
+ * not fail, and reporting it as a failure is the fold `VER-3` is about.
+ */
+for (const [signal, code] of [
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+] as const) {
+  process.on(signal, () => {
+    if (inFlight !== null) {
+      try {
+        writeFileSync(inFlight.file, inFlight.original, 'utf8');
+        console.error(`\n${signal}: put ${inFlight.file} back before exiting.`);
+      } catch (error) {
+        console.error(
+          `\n${signal}: COULD NOT restore ${inFlight.file} (${(error as Error).message}). ` +
+            `The original bytes are in ${IN_FLIGHT} under "original" — restore it before anything else.`,
+        );
+      }
+      try {
+        unlinkSync(IN_FLIGHT);
+      } catch {
+        // The record outliving its mutation is harmless: the next run reads it, finds the file
+        // already original, and says the record is stale.
+      }
+    }
+    process.exit(code);
+  });
+}
+
 for (const mutation of selected) {
   const original = await readFile(mutation.file, 'utf8');
-  await writeFile(mutation.file, original.replace(mutation.find, mutation.replace), 'utf8');
-  const startedAt = Date.now();
-  const stillPasses = await suitePasses(true);
-  const tookMs = Date.now() - startedAt;
+  const mutated = original.replace(mutation.find, mutation.replace);
+
+  // Written **before** the mutation, not after: a record created after the write cannot describe
+  // a crash that happens during it.
+  await mkdir('artifacts', { recursive: true });
+  await writeFile(
+    IN_FLIGHT,
+    `${JSON.stringify(inFlightFor(mutation, original, mutated), null, 2)}\n`,
+    'utf8',
+  );
+  inFlight = { file: mutation.file, original };
+
+  let stillPasses: boolean;
+  let tookMs: number;
+  try {
+    await writeFile(mutation.file, mutated, 'utf8');
+    const startedAt = Date.now();
+    stillPasses = await suitePasses(true);
+    tookMs = Date.now() - startedAt;
+  } finally {
+    /**
+     * The restore, retried, and in a `finally` so a throw from the suite runner cannot skip it.
+     *
+     * A failure here is fatal and loud. The alternative — carry on and mutate the next file —
+     * leaves two broken files instead of one and buries the first report under several hundred
+     * lines of sweep output.
+     */
+    const { attempts } = await withRetries(() => writeFile(mutation.file, original, 'utf8')).catch(
+      (error: unknown) => {
+        console.error(
+          `\nCOULD NOT restore ${mutation.file} after applying "${mutation.breaks}": ` +
+            `${(error as Error).message}\nThe original bytes are in ${IN_FLIGHT} under "original". ` +
+            `Restore it before running anything else — the mutation is live in your working tree.`,
+        );
+        process.exit(2);
+      },
+    );
+    if (attempts > 1) {
+      console.error(`  · restoring ${mutation.file} took ${attempts} attempts`);
+    }
+    inFlight = null;
+    await unlink(IN_FLIGHT).catch(() => undefined);
+  }
+
   timings.push([tookMs, mutation.breaks]);
-  await writeFile(mutation.file, original, 'utf8');
 
   if (stillPasses) {
     survivors.push(mutation);
